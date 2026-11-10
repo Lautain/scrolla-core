@@ -1,12 +1,12 @@
 {
-  "bijgewerkt": "2026-11-03",
+  "bijgewerkt": "2026-11-10",
   "toelichting": "Geteste versies van de vaste stack. Sites werken automatisch bij tot en met deze versies. Beheer: Claude (skill onderhoud).",
   "stack": {
     "wordpress": "7.1.4",
-    "elementor": "4.3.5",
-    "elementor-pro": "4.3.2",
-    "seo-by-rank-math": "1.0.280",
-    "hello-elementor": "3.5.1"
+    "elementor": "4.4.0",
+    "elementor-pro": "4.3.3",
+    "seo-by-rank-math": "1.0.281",
+    "hello-elementor": "3.5.2"
   },
   "terugdraaien": {},
   "meting": {
