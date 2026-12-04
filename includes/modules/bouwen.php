@@ -78,6 +78,17 @@ class Scrolla_Bouwen {
 		}
 		$is_page   = in_array( $type, [ 'page', 'post' ], true );
 		$post_type = $is_page ? $type : 'elementor_library';
+		// Bestaande pagina's en berichttypes (bijv. rechtsgebied) nooit omzetten naar een Elementor-template.
+		$bestaand = ! empty( $p['id'] ) ? get_post( (int) $p['id'] ) : null;
+		if ( ! empty( $p['post_type'] ) && post_type_exists( sanitize_key( $p['post_type'] ) ) ) {
+			$post_type = sanitize_key( $p['post_type'] );
+		} elseif ( $bestaand && 'elementor_library' !== $bestaand->post_type ) {
+			$post_type = $bestaand->post_type;
+		}
+		if ( 'elementor_library' !== $post_type ) {
+			$is_page = true;
+			$type    = 'page' === $post_type ? 'wp-page' : 'wp-post';
+		}
 		$args      = [
 			'post_type'   => $post_type,
 			'post_title'  => sanitize_text_field( $p['title'] ?? 'Zonder titel' ),
@@ -97,7 +108,7 @@ class Scrolla_Bouwen {
 		}
 		$data = $this->ids( $data );
 		update_post_meta( $id, '_elementor_edit_mode', 'builder' );
-		update_post_meta( $id, '_elementor_template_type', $is_page ? 'wp-page' : $type );
+		update_post_meta( $id, '_elementor_template_type', $is_page ? ( in_array( $type, [ 'wp-page', 'wp-post' ], true ) ? $type : 'wp-page' ) : $type );
 		update_post_meta( $id, '_elementor_version', defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '' );
 		if ( defined( 'ELEMENTOR_PRO_VERSION' ) ) {
 			update_post_meta( $id, '_elementor_pro_version', ELEMENTOR_PRO_VERSION );
