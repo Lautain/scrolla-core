@@ -34,7 +34,9 @@ class Scrolla_Algemeen {
 			'pinterest'      => [ 'Pinterest', 'url', 'Socials' ],
 		];
 		foreach ( (array) get_option( self::OPTION . '_extra', [] ) as $key => $label ) {
-			$f[ $key ] = [ $label, 'text', 'Extra' ];
+			// Type afleiden uit de sleutel, zodat extra velden ook als link (tel/mail/url) te gebruiken zijn.
+			$type = preg_match( '/(telefoon|tel|mobiel|whatsapp)$/', $key ) ? 'tel' : ( preg_match( '/(email|mail)$/', $key ) ? 'email' : ( preg_match( '/(url|link|website)$/', $key ) ? 'url' : 'text' ) );
+			$f[ $key ] = [ $label, $type, 'Extra' ];
 		}
 		return $f;
 	}

@@ -113,7 +113,17 @@ class Scrolla_Bouwen {
 			wp_set_object_terms( $id, $type, 'elementor_library_type' );
 		}
 		if ( isset( $p['conditions'] ) && class_exists( '\ElementorPro\Modules\ThemeBuilder\Module' ) ) {
-			\ElementorPro\Modules\ThemeBuilder\Module::instance()->get_conditions_manager()->save_conditions( $id, array_map( 'sanitize_text_field', (array) $p['conditions'] ) );
+			// Voorwaarden als tekst ("include/general", "include/singular/page/12") of als array; Elementor verwacht arrays.
+			$conds = [];
+			foreach ( (array) $p['conditions'] as $c ) {
+				if ( is_array( $c ) ) {
+					$conds[] = array_map( 'sanitize_text_field', $c );
+					continue;
+				}
+				$d       = explode( '/', sanitize_text_field( (string) $c ) );
+				$conds[] = [ 'type' => $d[0] ?? 'include', 'name' => $d[1] ?? 'general', 'sub_name' => $d[2] ?? '', 'sub_id' => $d[3] ?? '' ];
+			}
+			\ElementorPro\Modules\ThemeBuilder\Module::instance()->get_conditions_manager()->save_conditions( $id, $conds );
 		}
 		$this->clear_cache();
 		return [ 'id' => $id, 'link' => get_permalink( $id ), 'edit' => admin_url( 'post.php?post=' . $id . '&action=elementor' ), 'type' => $type ];
