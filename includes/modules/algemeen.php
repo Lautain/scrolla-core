@@ -97,8 +97,9 @@ class Scrolla_Algemeen {
 				$in   = 'textarea' === $f[1]
 					? sprintf( '<textarea id="%s" name="v[%s]" rows="3">%s</textarea>', esc_attr( $id ), esc_attr( $k ), esc_textarea( $v ) )
 					: sprintf( '<input id="%s" type="%s" name="v[%s]" value="%s">', esc_attr( $id ), $type, esc_attr( $k ), esc_attr( $v ) );
-				$code = $scrolla ? sprintf( '<span class="sc-code" title="Klik om te kopiëren" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.textContent)">[scrolla veld="%s"]</span>', esc_html( $k ) ) : '';
-				printf( '<div class="sc-field%s"><label for="%s">%s</label>%s%s</div>', 'textarea' === $f[1] ? ' sc-wide' : '', esc_attr( $id ), esc_html( $f[0] ), $in, $code ); // phpcs:ignore
+				// Shortcode alleen als tooltip op het label voor Scrolla, geen zichtbare beschrijving onder het veld.
+				$tip = $scrolla ? sprintf( ' title="%s"', esc_attr( '[scrolla veld="' . $k . '"]' ) ) : '';
+				printf( '<div class="sc-field%s"><label for="%s"%s>%s</label>%s</div>', 'textarea' === $f[1] ? ' sc-wide' : '', esc_attr( $id ), $tip, esc_html( $f[0] ), $in ); // phpcs:ignore
 			}
 			echo '</div></div>';
 		}

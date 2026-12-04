@@ -86,6 +86,7 @@ class Scrolla_Core_Settings {
 			'Dupliceren van pagina\'s, berichten en berichttypes',
 			'Inlogpagina in de huisstijl van de site, inloggen met gebruikersnaam, algemene foutmelding',
 			'Alle mails van de site in de huisstijl (formulieren, wachtwoord, systeemmails)',
+			'Rustige beheerlijsten (geen SEO-kolommen, geen Elementor-reclame)',
 			'Klantrol "' . ( class_exists( 'Scrolla_Klant' ) ? esc_html( Scrolla_Klant::naam() ) : '' ) . '" met eigen dashboard (per site in te delen)',
 			'Loginpogingen: ' . $s['login_attempts'] . ' pogingen, dan ' . $s['login_lock_min'] . ' min blokkade (na ' . $s['login_long_after'] . 'x: 24 uur)',
 			'XML-RPC uit, gebruikers niet op te vragen, security-headers',
