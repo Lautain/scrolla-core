@@ -7,6 +7,8 @@
  * WordPress (custom_logo, sitenaam). Ontbreekt iets, dan valt alles terug op neutraal.
  *
  * Per site bij te sturen zonder code: een globale kleur in de kit met de naam "Login achtergrond".
+ * De beheeromgeving staat voor iedereen in de huisstijl (menu in de primaire kleur, actief item in de secundaire,
+ * hover in de accentkleur, letter uit de kit). Uitzetten per site: filter scrolla_beheer_huisstijl.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -146,24 +148,119 @@ class Scrolla_Huisstijl {
 	}
 
 	public function __construct() {
-		add_action( 'admin_head', [ $this, 'admin_accent' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'beheer_font' ] );
+		add_action( 'admin_head', [ $this, 'beheer_thema' ] );
+		add_action( 'wp_head', [ $this, 'balk_thema' ], 99 );
 	}
 
-	/** Klantgebruikers zien de beheeromgeving met een accent in de huiskleur. Scrolla-beheerders houden standaard WordPress. */
-	public function admin_accent(): void {
-		if ( scrolla_is_scrolla_user() ) {
+	/** Mag de beheeromgeving in de huisstijl? Uitzetten per site: add_filter( 'scrolla_beheer_huisstijl', '__return_false' ); */
+	private static function aan(): bool {
+		return (bool) apply_filters( 'scrolla_beheer_huisstijl', true );
+	}
+
+	/** Kleuren voor beheer, afgeleid van de kit. */
+	public static function beheer_kleuren(): array {
+		$h   = self::get();
+		$k   = $h['kleur'];
+		$p   = $k['primair'];
+		$op  = $h['op_primair'];
+		$wit = '#ffffff' === $op;
+		return [
+			'menu'      => $p,
+			'op_menu'   => $op,
+			'menu_zacht'=> $wit ? 'rgba(255,255,255,.82)' : 'rgba(29,29,31,.82)',
+			'menu_icoon'=> $wit ? 'rgba(255,255,255,.55)' : 'rgba(29,29,31,.55)',
+			'menu_hover'=> $wit ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)',
+			'sub'       => self::mix( $p, $wit ? '#000000' : '#ffffff', 0.18 ),
+			'actief'    => $k['secundair'],
+			'op_actief' => self::contrast( $k['secundair'] ),
+			'accent'    => $k['accent'],
+			'tekst'     => $k['tekst'],
+			'achter'    => self::mix( $p, '#ffffff', 0.96 ),
+			'rand'      => self::mix( $k['tekst'], '#ffffff', 0.86 ),
+			'veld'      => self::mix( $k['tekst'], '#ffffff', 0.75 ),
+			'zacht'     => self::mix( $p, '#ffffff', 0.9 ),
+			'radius'    => $h['radius'],
+			'font'      => self::font_stack( $h['font_body'] ),
+			'font_kop'  => self::font_stack( $h['font_kop'] ),
+		];
+	}
+
+	public function beheer_font(): void {
+		if ( ! self::aan() ) {
 			return;
 		}
-		$h  = self::get();
-		$p  = $h['kleur']['primair'];
-		$op = $h['op_primair'];
-		printf(
-			'<style>#adminmenu li.current a.menu-top,#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,#adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head{background:%1$s;color:%2$s}#adminmenu li.wp-has-current-submenu div.wp-menu-image:before,#adminmenu li.current div.wp-menu-image:before{color:%2$s}#adminmenu .wp-submenu a:hover,#adminmenu .wp-submenu a:focus,#adminmenu li.menu-top:hover>a,#adminmenu li a:hover div.wp-menu-image:before{color:%3$s}.wp-core-ui .button-primary{background:%1$s;border-color:%1$s;color:%2$s}.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:%4$s;border-color:%4$s;color:%2$s}</style>',
-			esc_attr( $p ),
-			esc_attr( $op ),
-			esc_attr( self::mix( $p, '#ffffff', 0.55 ) ),
-			esc_attr( self::mix( $p, '#000000', 0.15 ) )
-		);
+		$h = self::get();
+		foreach ( array_unique( array_filter( [ $h['font_body'], $h['font_kop'] ] ) ) as $i => $f ) {
+			if ( $url = self::font_css_url( $f ) ) {
+				wp_enqueue_style( 'scrolla-beheer-font-' . $i, $url, [], null );
+			}
+		}
+	}
+
+	/** Beheerbalk op de voorkant in dezelfde stijl. */
+	public function balk_thema(): void {
+		if ( ! self::aan() || ! is_admin_bar_showing() ) {
+			return;
+		}
+		echo '<style id="scrolla-balk">' . self::css_balk( self::beheer_kleuren() ) . '</style>'; // phpcs:ignore
+	}
+
+	private static function css_balk( array $c ): string {
+		return '#wpadminbar{background:' . $c['menu'] . '}'
+			. '#wpadminbar .ab-item,#wpadminbar a.ab-item,#wpadminbar>#wp-toolbar span.ab-label,#wpadminbar>#wp-toolbar span.noticon{color:' . $c['menu_zacht'] . '}'
+			. '#wpadminbar .ab-icon:before,#wpadminbar .ab-item:before,#wpadminbar .ab-item:after{color:' . $c['menu_icoon'] . '}'
+			. '#wpadminbar .ab-top-menu>li.hover>.ab-item,#wpadminbar .ab-top-menu>li:hover>.ab-item,#wpadminbar .ab-top-menu>li>.ab-item:focus,#wpadminbar.nojq .quicklinks .ab-top-menu>li>.ab-item:focus{background:' . $c['menu_hover'] . ';color:' . $c['op_menu'] . '}'
+			. '#wpadminbar .ab-top-menu>li:hover>.ab-item .ab-icon:before{color:' . $c['accent'] . '}'
+			. '#wpadminbar .menupop .ab-sub-wrapper,#wpadminbar .shortlink-input{background:' . $c['sub'] . '}'
+			. '#wpadminbar .quicklinks .menupop ul li a,#wpadminbar .quicklinks .menupop ul li .ab-item{color:' . $c['menu_zacht'] . '}'
+			. '#wpadminbar .quicklinks .menupop ul li a:hover,#wpadminbar .quicklinks .menupop ul li a:focus{color:' . $c['accent'] . ';background:transparent}'
+			. '#wpadminbar *,#wpadminbar *:before{font-family:' . $c['font'] . '}'
+			. '#wpadminbar .ab-icon:before,#wpadminbar .ab-item:before{font-family:dashicons}'
+			. '#wpadminbar *:focus,#wpadminbar *:focus-visible{outline:0!important;box-shadow:none!important}';
+	}
+
+	/** De hele beheeromgeving in de huisstijl: menu, balk, knoppen, velden, panelen. Geen focusranden. */
+	public function beheer_thema(): void {
+		if ( ! self::aan() ) {
+			return;
+		}
+		$c = self::beheer_kleuren();
+		$css = self::css_balk( $c ) . '
+		body.wp-admin{background:' . $c['achter'] . ';color:' . $c['tekst'] . '}
+		body.wp-admin,body.wp-admin #wpcontent,body.wp-admin .wrap,body.wp-admin #adminmenu,body.wp-admin .postbox,body.wp-admin input,body.wp-admin select,body.wp-admin textarea,body.wp-admin button,body.wp-admin .button{font-family:' . $c['font'] . '}
+		body.wp-admin .wrap h1,body.wp-admin .wrap h2{color:' . $c['tekst'] . ';font-weight:600}
+		body.wp-admin a{color:' . $c['tekst'] . '}body.wp-admin a:hover{color:' . $c['actief'] . '}
+		body.wp-admin *:focus,body.wp-admin *:focus-visible{outline:0!important;box-shadow:none!important}
+		body.wp-admin input:focus,body.wp-admin select:focus,body.wp-admin textarea:focus{border-color:' . $c['veld'] . '!important}
+		#adminmenuback,#adminmenuwrap,#adminmenu{background:' . $c['menu'] . '}
+		#adminmenu a{color:' . $c['menu_zacht'] . '}
+		#adminmenu div.wp-menu-image:before{color:' . $c['menu_icoon'] . '}
+		#adminmenu li.menu-top:hover,#adminmenu li.opensub>a.menu-top,#adminmenu li>a.menu-top:focus{background:' . $c['menu_hover'] . ';color:' . $c['op_menu'] . '}
+		#adminmenu li.menu-top:hover div.wp-menu-image:before,#adminmenu li.opensub div.wp-menu-image:before{color:' . $c['accent'] . '}
+		#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,#adminmenu li.current a.menu-top,#adminmenu .wp-menu-arrow,#adminmenu .wp-menu-arrow div{background:' . $c['actief'] . ';color:' . $c['op_actief'] . '}
+		#adminmenu li.wp-has-current-submenu div.wp-menu-image:before,#adminmenu li.current div.wp-menu-image:before,#adminmenu a.current:hover div.wp-menu-image:before{color:' . $c['op_actief'] . '}
+		#adminmenu .wp-submenu,#adminmenu .wp-has-current-submenu .wp-submenu,#adminmenu .wp-has-current-submenu.opensub .wp-submenu,#adminmenu a.wp-has-current-submenu:focus+.wp-submenu,.folded #adminmenu .wp-has-current-submenu .wp-submenu,#adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head{background:' . $c['sub'] . '}
+		#adminmenu .wp-submenu a{color:' . $c['menu_zacht'] . '}
+		#adminmenu .wp-submenu a:hover,#adminmenu .wp-submenu a:focus,#adminmenu .wp-submenu li.current a,#adminmenu .wp-submenu li.current a:hover{color:' . $c['accent'] . '}
+		#adminmenu li.wp-has-submenu.wp-not-current-submenu:hover:after,#adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover:after{border-right-color:' . $c['sub'] . '}
+		#adminmenu li.wp-has-current-submenu:after,#adminmenu li.current:after{border-right-color:' . $c['achter'] . '!important}
+		#adminmenu .awaiting-mod,#adminmenu .update-plugins{background:' . $c['accent'] . ';color:' . self::contrast( $c['accent'] ) . '}
+		#adminmenu li.sc-kop:after{color:' . $c['menu_icoon'] . '}
+		#collapse-button{color:' . $c['menu_icoon'] . '}#collapse-button:hover{color:' . $c['accent'] . '}
+		.wp-core-ui .button,.wp-core-ui .button-secondary{border-radius:' . $c['radius'] . ';border-color:' . $c['menu'] . ';color:' . $c['tekst'] . ';background:#fff}
+		.wp-core-ui .button:hover,.wp-core-ui .button-secondary:hover{border-color:' . $c['actief'] . ';color:' . $c['actief'] . ';background:#fff}
+		.wp-core-ui .button-primary{border-radius:' . $c['radius'] . ';background:' . $c['menu'] . ';border-color:' . $c['menu'] . ';color:' . $c['op_menu'] . '}
+		.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . $c['actief'] . ';border-color:' . $c['actief'] . ';color:' . $c['op_actief'] . '}
+		.wrap .page-title-action{border-radius:' . $c['radius'] . ';border-color:' . $c['menu'] . ';color:' . $c['tekst'] . ';background:#fff}
+		.wrap .page-title-action:hover{border-color:' . $c['actief'] . ';background:' . $c['actief'] . ';color:' . $c['op_actief'] . '}
+		body.wp-admin input[type=text],body.wp-admin input[type=email],body.wp-admin input[type=url],body.wp-admin input[type=tel],body.wp-admin input[type=search],body.wp-admin input[type=password],body.wp-admin input[type=number],body.wp-admin select,body.wp-admin textarea{border-radius:' . $c['radius'] . ';border-color:' . $c['veld'] . '}
+		body.wp-admin input[type=radio]:checked::before{background:' . $c['menu'] . '}
+		.postbox,.wp-list-table,.card,.stuffbox{border-color:' . $c['rand'] . ';box-shadow:none}
+		.striped>tbody>:nth-child(odd){background:' . Scrolla_Huisstijl::mix( $c['achter'], '#ffffff', 0.5 ) . '}
+		.subsubsub a.current{color:' . $c['tekst'] . ';font-weight:600}
+		#wpfooter a{color:' . $c['actief'] . '}';
+		echo '<style id="scrolla-beheer">' . preg_replace( '/\s+/', ' ', $css ) . '</style>'; // phpcs:ignore
 	}
 }
 

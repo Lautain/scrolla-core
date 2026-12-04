@@ -49,11 +49,12 @@ class Scrolla_Login {
 		.login form{border:0;border-radius:calc(' . $h['radius'] . ' * 2);box-shadow:0 12px 40px rgba(0,0,0,.08);padding:32px 28px;margin-top:0}
 		.login label{font-size:14px;font-weight:600;color:' . $k['tekst'] . '}
 		.login input[type=text],.login input[type=password],.login input[type=email]{border:1px solid ' . Scrolla_Huisstijl::mix( $k['tekst'], '#ffffff', 0.8 ) . ';border-radius:' . $h['radius'] . ';padding:8px 12px;font-size:16px;box-shadow:none;transition:border-color .3s ease}
-		.login input[type=text]:focus,.login input[type=password]:focus,.login input[type=email]:focus{border-color:' . $k['primair'] . ';box-shadow:0 0 0 1px ' . $k['primair'] . '}
+		body.login *:focus,body.login *:focus-visible{outline:0!important;box-shadow:none!important}
+		.login input:focus,.login input[type=checkbox]:focus{border-color:' . Scrolla_Huisstijl::mix( $k['tekst'], '#ffffff', 0.8 ) . '}
 		.login .button.wp-hide-pw .dashicons{color:' . $k['secundair'] . '}
 		.wp-core-ui .button-primary{background:' . $k['primair'] . ';border-color:' . $k['primair'] . ';color:' . $h['op_primair'] . ';border-radius:' . $h['radius'] . ';padding:4px 20px;font-weight:600;text-shadow:none;box-shadow:none;transition:background .3s ease,border-color .3s ease}
 		.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . Scrolla_Huisstijl::mix( $k['primair'], '#000000', 0.15 ) . ';border-color:' . Scrolla_Huisstijl::mix( $k['primair'], '#000000', 0.15 ) . ';color:' . $h['op_primair'] . ';box-shadow:none}
-		.login input[type=checkbox]:checked::before{filter:none}.login input[type=checkbox]:focus{border-color:' . $k['primair'] . ';box-shadow:0 0 0 1px ' . $k['primair'] . '}
+		.login input[type=checkbox]:checked::before{filter:none}
 		.login #nav,.login #backtoblog{text-align:center;padding:0;margin:16px 0 0}
 		.login #nav a,.login #backtoblog a,.login .privacy-policy-link{color:' . $k['secundair'] . ';transition:color .3s ease}
 		.login #nav a:hover,.login #backtoblog a:hover,.login .privacy-policy-link:hover{color:' . $k['primair'] . '}

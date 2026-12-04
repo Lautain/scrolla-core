@@ -105,9 +105,12 @@ class Scrolla_Beheer {
 			}
 		}
 		remove_action( 'welcome_panel', 'wp_welcome_panel' );
-		wp_add_dashboard_widget( 'scrolla_welkom', class_exists( 'Scrolla_Klant' ) ? Scrolla_Klant::naam() : 'Welkom bij je website', [ $this, 'widget_welkom' ] );
+		// Het overzicht zelf staat in de module Dashboard. Vroeger stond hier het welkomstblok; dat valt terug als die module uit staat.
+		if ( ! class_exists( 'Scrolla_Dashboard' ) || ! apply_filters( 'scrolla_dashboard_aan', true ) ) {
+			wp_add_dashboard_widget( 'scrolla_welkom', class_exists( 'Scrolla_Klant' ) ? Scrolla_Klant::naam() : 'Welkom bij je website', [ $this, 'widget_welkom' ] );
+		}
 		if ( scrolla_is_scrolla_user() ) {
-			add_meta_box( 'scrolla_systeem', 'Systeemoverzicht', [ $this, 'widget_systeem' ], 'dashboard', 'side', 'high' );
+			add_meta_box( 'scrolla_systeem', 'Systeemoverzicht', [ $this, 'widget_systeem' ], 'dashboard', 'normal', 'high' );
 		}
 	}
 
@@ -161,7 +164,7 @@ class Scrolla_Beheer {
 	}
 
 	/** Staat dit scherm in het menu van de huidige gebruiker (na rechten en Menu per rol)? */
-	private static function in_menu( string $slug ): bool {
+	public static function in_menu( string $slug ): bool {
 		global $menu, $submenu;
 		$want = html_entity_decode( $slug );
 		$base = str_starts_with( $want, 'admin.php?page=' ) ? substr( $want, 15 ) : $want;

@@ -82,11 +82,11 @@ class Scrolla_Core_Settings {
 		$s = self::DEFAULTS;
 		$items = [
 			'Algemeen: bedrijfsgegevens als dynamic tags en <code>[scrolla veld="..."]</code>',
-			'Opgeruimde beheeromgeving met menu-indeling Website / Instellingen',
+			'Beheeromgeving in de huisstijl van de site, met menu-indeling Website / Instellingen',
 			'Dupliceren van pagina\'s, berichten en berichttypes',
 			'Inlogpagina in de huisstijl van de site, inloggen met gebruikersnaam, algemene foutmelding',
 			'Alle mails van de site in de huisstijl (formulieren, wachtwoord, systeemmails)',
-			'Klantrol "' . ( class_exists( 'Scrolla_Klant' ) ? esc_html( Scrolla_Klant::naam() ) : '' ) . '" met eigen dashboard',
+			'Klantrol "' . ( class_exists( 'Scrolla_Klant' ) ? esc_html( Scrolla_Klant::naam() ) : '' ) . '" met eigen dashboard (per site in te delen)',
 			'Loginpogingen: ' . $s['login_attempts'] . ' pogingen, dan ' . $s['login_lock_min'] . ' min blokkade (na ' . $s['login_long_after'] . 'x: 24 uur)',
 			'XML-RPC uit, gebruikers niet op te vragen, security-headers',
 			'Gutenberg, reacties, feeds, emoji en overbodige head-tags uit',
