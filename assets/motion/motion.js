@@ -315,8 +315,8 @@
 			var dx = (r.left + r.width / 2) - cx;
 			var dir = Math.abs(dx) < 20 ? 0 : (dx > 0 ? 1 : -1);
 			gsap.set(it, { visibility: 'visible' });
-			gsap.fromTo(it, { x: -dx * 0.55, scale: 0.78 }, {
-				x: dir * box.width * 0.09 * spread, scale: dir ? 1.08 : 1.16, ease: 'none',
+			gsap.fromTo(it, { x: -dx * 0.6, scale: 0.75 }, {
+				x: dir * Math.min(window.innerWidth, 1600) * 0.15 * spread, y: dir ? -30 : 0, scale: dir ? 1.15 : 1.28, ease: 'none',
 				scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.8 }
 			});
 			gsap.from(it, { autoAlpha: 0, duration: 1, ease: 'power2.out', scrollTrigger: trigger(el, 'top 85%') });
