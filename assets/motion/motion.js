@@ -325,6 +325,7 @@
 
 	/* Logo: SVG inline zetten, letters bouwen op, springen bij hover en leven mee met scrollen. */
 	function logo(el) {
+		var shown = function () { el.classList.add('m-logo-go'); };
 		var img = el.querySelector('img');
 		var own = !img ? el.querySelector('svg') : null;
 		if (own) {
@@ -334,6 +335,7 @@
 			return;
 		}
 		if (!img || !/\.svg(\?|$)/i.test(img.currentSrc || img.src)) {
+			shown();
 			return;
 		}
 		fetch(img.currentSrc || img.src, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (txt) {
@@ -350,10 +352,10 @@
 			svg.style.cssText = 'display:block;width:' + (iw ? iw + 'px' : '100%') + ';max-width:100%;height:auto;overflow:visible';
 			img.replaceWith(svg);
 			play(svg);
-		}).catch(function () {});
+		}).catch(shown);
 		function play(svg) {
 			var parts = all('path, polygon, rect:not([fill="none"])', svg).filter(function (p) { return p.getAttribute('fill') !== 'none'; });
-			if (!parts.length) { return; }
+			if (!parts.length) { shown(); return; }
 			gsap.set(parts, { transformOrigin: '50% 50%', transformBox: 'fill-box' });
 			var inHeader = !!el.closest('.elementor-location-header');
 			if (inHeader || inHero(el)) {
@@ -365,6 +367,7 @@
 					scrollTrigger: { trigger: el, start: 'top 95%', end: 'center 50%', scrub: 1 }
 				});
 			}
+			shown();
 			if (desktop) {
 				el.addEventListener('pointerenter', function () {
 					gsap.to(parts, { yPercent: -14, rotation: function (i) { return (i % 2 ? 9 : -9); }, duration: 0.22, ease: 'power2.out', stagger: 0.05, yoyo: true, repeat: 1, overwrite: 'auto' });

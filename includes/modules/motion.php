@@ -101,11 +101,11 @@ class Scrolla_Motion {
 			return;
 		}
 		$s    = self::settings();
-		$cls  = ' m-on' . ( $s['auto'] ? ' m-auto' : '' );
+		$cls  = ' m-on m-js' . ( $s['auto'] ? ' m-auto' : '' );
 		$veil = $s['overgang'] ? 1 : 0;
 		echo "<script>(function(d,w){var h=d.documentElement;if(w.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.className+='" . esc_js( $cls ) . "';"
 			. 'if(' . $veil . "){try{if(sessionStorage.getItem('m-veil')){sessionStorage.removeItem('m-veil');h.className+=' m-enter';var g=0,go=function(){if(g)return;g=1;requestAnimationFrame(function(){h.classList.add('m-enter-go');setTimeout(function(){h.classList.remove('m-enter','m-enter-go')},1100)})};d.readyState!='loading'?go():d.addEventListener('DOMContentLoaded',go);setTimeout(go,1500)}}catch(e){}}"
-			. "setTimeout(function(){if(!h.classList.contains('m-ready'))h.classList.remove('m-on')},3000)})(document,window);</script>\n";
+			. "setTimeout(function(){h.classList.remove('m-js');if(!h.classList.contains('m-ready'))h.classList.remove('m-on')},3000)})(document,window);</script>\n";
 		echo '<style id="scrolla-motion-css">' . $this->css( $s ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 
@@ -136,6 +136,7 @@ class Scrolla_Motion {
 			. '.m-roll-b{transform:translateY(110%)}'
 			. ':is(a,button,.m-roll-host):hover .m-roll-a{transform:translateY(-110%)}'
 			. ':is(a,button,.m-roll-host):hover .m-roll-b{transform:none}'
+			. '.m-js .m-logo:not(.m-logo-go) :is(img,svg){visibility:hidden}'
 			. '.m-cursor{position:fixed;left:0;top:0;z-index:2147482000;pointer-events:none;opacity:0;transition:opacity .3s}'
 			. '.m-cursor.is-on{opacity:1}'
 			. '.m-cursor-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:0;background:#fff;mix-blend-mode:difference;transition:transform .5s var(--m-ease),background-color .3s}'
