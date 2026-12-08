@@ -602,6 +602,35 @@
 		});
 	}
 
+	/* Werkrij: eerst wat in beeld is, de rest in stukjes zodat de hoofdthread vrij blijft (lage TBT). */
+	var queue = [];
+	function q(el, fn) {
+		queue.push({ el: el, fn: fn });
+	}
+	function flush(done) {
+		var vh = window.innerHeight * 1.1;
+		var first = [];
+		var later = [];
+		queue.forEach(function (t) {
+			var r = t.el && t.el.getBoundingClientRect ? t.el.getBoundingClientRect() : { top: 0 };
+			(r.top < vh ? first : later).push(t);
+		});
+		queue = [];
+		first.forEach(function (t) { t.fn(); });
+		var i = 0;
+		(function step() {
+			var start = performance.now();
+			while (i < later.length && performance.now() - start < 8) {
+				later[i++].fn();
+			}
+			if (i < later.length) {
+				setTimeout(step, 0);
+			} else {
+				done();
+			}
+		})();
+	}
+
 	var presets = {
 		'm-split': function (el) { lines(el, false, delayFor(el)); },
 		'm-chars': function (el) { lines(el, true, inHero(el) ? INTRO + 0.15 : 0.1); },
@@ -623,7 +652,7 @@
 		Object.keys(presets).forEach(function (cls) {
 			all('.' + cls, root).forEach(function (el) {
 				if (claim(el)) {
-					presets[cls](el);
+					q(el, function () { presets[cls](el); });
 				}
 			});
 		});
@@ -635,7 +664,7 @@
 			return;
 		}
 		/* Oude scroll-reveal-klassen ook laten meekleuren. */
-		all('.scroll-reveal-text', root).forEach(function (el) { if (claim(el)) { scrub(el); } });
+		all('.scroll-reveal-text', root).forEach(function (el) { if (claim(el)) { q(el, function () { scrub(el); }); } });
 		all('.elementor-widget-heading .elementor-heading-title', root).forEach(function (t) {
 			if (!/^H[12]$/.test(t.tagName) || t.closest(SKIP + ', .elementor-location-header, .e-loop-item')) {
 				return;
@@ -644,38 +673,41 @@
 			if (claimed.has(w) || !claim(t)) {
 				return;
 			}
-			lines(t, false, delayFor(w));
+			var dl = delayFor(w);
+			q(t, function () { lines(t, false, dl); });
 		});
 		all('.elementor-widget-text-editor', root).forEach(function (w) {
 			if (w.closest('.elementor-location-header, .e-loop-item') || !claim(w)) {
 				return;
 			}
-			para(w, delayFor(w));
+			var dp = delayFor(w);
+			q(w, function () { para(w, dp); });
 		});
 		all('.elementor-widget-button', root).forEach(function (w) {
 			if (w.closest('.elementor-location-header, .e-loop-item') || !claim(w)) {
 				return;
 			}
-			up(w, { delay: delayFor(w), y: 30 });
+			var du = delayFor(w);
+			q(w, function () { up(w, { delay: du, y: 30 }); });
 		});
 		all('.elementor-widget-loop-grid', root).forEach(function (g) {
 			if (g.closest(SKIP)) {
 				return;
 			}
-			stagger(all('.e-loop-item', g));
+			q(g, function () { stagger(all('.e-loop-item', g)); });
 		});
 		all('.elementor-widget-loop-carousel, .elementor-widget-media-carousel, .elementor-widget-image-carousel', root).forEach(function (w) {
 			if (!w.closest('.m-marquee, .nzk-marquee')) {
-				carousel(w);
+				q(w, function () { carousel(w); });
 			}
 		});
-		all('.e-n-accordion', root).forEach(faq);
+		all('.e-n-accordion', root).forEach(function (a) { q(a, function () { faq(a); }); });
 		all(CONTENT, root).forEach(function (doc) {
 			all('.elementor-widget-image', doc).forEach(function (w) {
 				if (w.closest(SKIP + ', .e-loop-item, .swiper, .nzk-bg, .nzk-card, .nzk-vert, .elementor-location-header, .elementor-location-footer') || !claim(w)) {
 					return;
 				}
-				image(w);
+				q(w, function () { image(w); });
 			});
 		});
 		if (desktop) {
@@ -697,8 +729,11 @@
 		if (auto) {
 			footer();
 		}
-		html.classList.add('m-ready');
-		html.classList.remove('m-on');
+		flush(function () {
+			html.classList.add('m-ready');
+			html.classList.remove('m-on');
+			ST.refresh();
+		});
 
 		if (auto && 'MutationObserver' in window) {
 			var mo = new MutationObserver(function (list) {
