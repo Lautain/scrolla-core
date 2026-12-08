@@ -4,6 +4,7 @@
  * - <main id="content"> rond de inhoud van pagina's met de sjabloon "Elementor header en footer" (toegankelijkheid).
  * - Skiplink van Hello uit (die wijst naar #content, die met Theme Builder vaak niet bestaat).
  * - Lazy afbeeldingen krijgen sizes="auto": de browser kiest het formaat dat echt nodig is.
+ * - Afbeelding-widget met klasse m-lcp: loading eager en fetchpriority high (LCP).
  * - Shortcode [scrolla_leestijd] (alias [post-read-time]): "3 min".
  * - Per site (REST /scrolla/v1/instellingen): jquery_footer (jQuery onderaan), preload_home (ID's van de
  *   home-hero voor desktop en mobiel), media_quality, media_max, revisions.
@@ -32,6 +33,20 @@ class Scrolla_Front {
 		add_action( 'wp_enqueue_scripts', [ $this, 'jquery_footer' ], 100 );
 		add_action( 'wp_head', [ $this, 'preload' ], 1 );
 		add_action( 'rest_api_init', [ $this, 'routes' ] );
+		add_filter( 'elementor/widget/render_content', [ $this, 'lcp' ], 10, 2 );
+	}
+
+	/** Afbeelding met klasse m-lcp (bijv. hero-achtergrond): niet lazy, voorrang bij laden. */
+	public function lcp( $content, $widget ) {
+		if ( 'image' !== $widget->get_name() ) {
+			return $content;
+		}
+		$cls = (string) $widget->get_settings( '_css_classes' );
+		if ( ! preg_match( '/(^|\s)m-lcp(\s|$)/', $cls ) ) {
+			return $content;
+		}
+		$content = str_replace( [ ' loading="lazy"', ' decoding="async"' ], [ ' loading="eager"', ' decoding="sync"' ], $content );
+		return str_contains( $content, 'fetchpriority=' ) ? $content : preg_replace( '/<img /', '<img fetchpriority="high" ', $content, 1 );
 	}
 
 	public function main_open(): void {
