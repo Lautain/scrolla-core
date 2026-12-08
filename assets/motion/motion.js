@@ -346,7 +346,20 @@
 		}
 		var box = el.getBoundingClientRect();
 		var cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+		function rotOf(node) {
+			var deg = 0;
+			while (node && node !== el) {
+				var m = getComputedStyle(node).transform;
+				if (m && m !== 'none') {
+					var v = m.split('(')[1].split(')')[0].split(',');
+					deg += Math.atan2(+v[1], +v[0]) * 180 / Math.PI;
+				}
+				node = node.parentElement;
+			}
+			return deg;
+		}
 		items.forEach(function (it, i) {
+			var rot = rotOf(it);
 			gsap.set(it, { visibility: 'visible' });
 			var r = it.getBoundingClientRect();
 			var dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
@@ -356,13 +369,13 @@
 			});
 			var im = it.querySelector('img');
 			if (desktop && im) {
-				var rot = gsap.getProperty(it, 'rotation') || 0;
+				var host = it.parentElement && it.parentElement !== el ? it.parentElement : it;
 				it.addEventListener('pointerenter', function () {
-					it.style.zIndex = 5;
-					gsap.to(im, { rotation: -(gsap.getProperty(it, 'rotation') || rot), scale: 1.06, duration: 0.8, ease: EASE });
+					host.style.zIndex = 5;
+					gsap.to(im, { rotation: -rot, scale: 1.06, duration: 0.8, ease: EASE });
 				});
 				it.addEventListener('pointerleave', function () {
-					gsap.to(im, { rotation: 0, scale: 1, duration: 0.9, ease: EASE, onComplete: function () { it.style.zIndex = ''; } });
+					gsap.to(im, { rotation: 0, scale: 1, duration: 0.9, ease: EASE, onComplete: function () { host.style.zIndex = ''; } });
 				});
 			}
 		});
