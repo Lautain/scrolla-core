@@ -30,6 +30,7 @@
 	var IO = 'expo.inOut';
 	var auto = html.classList.contains('m-auto');
 	var desktop = window.matchMedia('(min-width: 992px) and (hover: hover) and (pointer: fine)').matches;
+	var small = window.matchMedia('(max-width: 767px)').matches;
 	var entering = html.classList.contains('m-enter');
 	var claimed = typeof WeakSet === 'function' ? new WeakSet() : { has: function () { return false; }, add: function () {} };
 	var order = typeof Map === 'function' ? new Map() : null;
@@ -95,6 +96,10 @@
 	/* ---------- basis-presets ---------- */
 	function up(el, opts) {
 		opts = opts || {};
+		if (inHero(el)) {
+			gsap.from(el, { y: opts.y || 30, duration: 1.2, delay: opts.delay || 0, ease: EASE, clearProps: 'transform' });
+			return;
+		}
 		gsap.fromTo(el, { autoAlpha: 0, y: opts.y || 48 }, {
 			autoAlpha: 1, y: 0, duration: 1.2, delay: opts.delay || 0, ease: EASE, clearProps: 'transform',
 			scrollTrigger: trigger(el)
@@ -131,7 +136,7 @@
 
 	function para(el, delay) {
 		var ps = all('p, li', el).filter(function (p) { return p.textContent.trim().length > 60; });
-		if (!Split || !ps.length) {
+		if (!Split || !ps.length || small || inHero(el)) {
 			up(el, { delay: delay, y: 30 });
 			return;
 		}
@@ -396,6 +401,9 @@
 		}
 		w.classList.add('m-img');
 		curtain(w, im);
+		if (small) {
+			return;
+		}
 		gsap.fromTo(im, { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'bottom top', scrub: true } });
 	}
 

@@ -13,6 +13,7 @@
  *
  * Extra presets via CSS-klasse in Elementor:
  *   m-split, m-chars, m-scrub, m-up, m-stagger, m-clip, m-parallax, m-zoom, m-count, m-tilt, m-pixels,
+ *   (m-hero: tekst en knoppen in de hero blijven zichtbaar en bewegen alleen, zodat LCP niet wacht op JS)
  *   m-spin, m-magnet, m-marquee (tekst of logo's die meelopen met de scrollsnelheid), m-steps (stappen met
  *   lijn die meeloopt), m-hero (forceer hero), m-none (nooit animeren).
  *   data-cursor="Tekst" op een element geeft de cursor een eigen label.
@@ -112,7 +113,7 @@ class Scrolla_Motion {
 			'.m-on .m-up', '.m-on .m-split', '.m-on .m-chars', '.m-on .m-clip', '.m-on .m-stagger>*',
 			'.m-on .m-stagger .e-loop-item:not(.swiper-slide)', '.m-on .m-tilt>*', '.m-on .m-pixels>*', '.m-on .m-steps>*',
 			'.m-on.m-auto .elementor-widget-heading:not(.m-none):not(.e-loop-item *) :is(h1,h2).elementor-heading-title',
-			'.m-on.m-auto .elementor-widget-button:not(.m-none):not(.e-loop-item *)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none):not(.e-loop-item *)',
+			'.m-on.m-auto .elementor-widget-button:not(.m-none):not(.e-loop-item *):not(.m-hero *)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none):not(.e-loop-item *):not(.m-hero *)',
 			'.m-on.m-auto .elementor-widget-loop-grid:not(.m-none) .e-loop-item',
 			'.m-on.m-auto .e-n-accordion-item',
 			'.m-on.m-auto .elementor-location-header .e-con>.elementor-element',
