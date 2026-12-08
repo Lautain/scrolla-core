@@ -531,7 +531,9 @@
 					return r.right > 0 && r.left < window.innerWidth;
 				});
 				w.classList.remove('m-cwait');
-				gsap.fromTo(vis, { clipPath: 'inset(100% 0% 0% 0%)', y: 80 }, { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1.4, ease: EASE, stagger: 0.12, clearProps: 'clipPath,transform' });
+				var tw = gsap.fromTo(vis, { clipPath: 'inset(100% 0% 0% 0%)', y: 80 }, { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1.4, ease: EASE, stagger: 0.12, clearProps: 'clipPath,transform' });
+				/* Vangnet: nooit half zichtbaar blijven staan. */
+				setTimeout(function () { if (tw.progress() < 1) { tw.progress(1); } gsap.set(vis, { clearProps: 'clipPath,transform' }); }, 2600);
 				vis.forEach(function (s, i) {
 					var im = s.querySelector('img');
 					if (im) {
@@ -829,7 +831,7 @@
 				var added = [];
 				list.forEach(function (m) {
 					Array.prototype.forEach.call(m.addedNodes, function (node) {
-						if (node.nodeType === 1 && node.classList.contains('e-loop-item')) {
+						if (node.nodeType === 1 && node.classList.contains('e-loop-item') && !node.classList.contains('swiper-slide') && !node.closest('.swiper')) {
 							added.push(node);
 						}
 					});
