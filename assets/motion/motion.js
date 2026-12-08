@@ -326,6 +326,13 @@
 	/* Logo: SVG inline zetten, letters bouwen op, springen bij hover en leven mee met scrollen. */
 	function logo(el) {
 		var img = el.querySelector('img');
+		var own = !img ? el.querySelector('svg') : null;
+		if (own) {
+			own.classList.add('m-logo-svg');
+			own.style.overflow = 'visible';
+			play(own);
+			return;
+		}
 		if (!img || !/\.svg(\?|$)/i.test(img.currentSrc || img.src)) {
 			return;
 		}
@@ -339,9 +346,12 @@
 			svg.setAttribute('role', 'img');
 			svg.setAttribute('aria-label', img.getAttribute('alt') || 'Logo');
 			svg.setAttribute('class', (img.getAttribute('class') || '') + ' m-logo-svg');
-			var iw = img.getBoundingClientRect().width;
+			var iw = img.offsetWidth;
 			svg.style.cssText = 'display:block;width:' + (iw ? iw + 'px' : '100%') + ';max-width:100%;height:auto;overflow:visible';
 			img.replaceWith(svg);
+			play(svg);
+		}).catch(function () {});
+		function play(svg) {
 			var parts = all('path, polygon, rect:not([fill="none"])', svg).filter(function (p) { return p.getAttribute('fill') !== 'none'; });
 			if (!parts.length) { return; }
 			gsap.set(parts, { transformOrigin: '50% 50%', transformBox: 'fill-box' });
@@ -366,7 +376,7 @@
 					sk(gsap.utils.clamp(-14, 14, s.getVelocity() / -150));
 				} });
 			}
-		}).catch(function () {});
+		}
 	}
 
 	function spin(el) {
