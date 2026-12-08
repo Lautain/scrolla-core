@@ -812,7 +812,54 @@
 		}
 	}
 
+	/* Lightbox-video's in hun echte verhouding (Vimeo via oEmbed, eigen MP4 via metadata) en pas tonen als dat klopt. */
+	function lightboxVideo() {
+		var seen = new WeakSet();
+		html.classList.add('m-lb');
+		function apply(wrap, w, h) {
+			if (w && h) {
+				wrap.style.setProperty('--video-aspect-ratio', String(w / h));
+				wrap.classList.toggle('elementor-video-portrait', h > w);
+				wrap.classList.toggle('elementor-video-landscape', w >= h);
+			}
+			wrap.classList.add('m-ar-ok');
+		}
+		function fix(wrap) {
+			if (seen.has(wrap)) { return; }
+			var media = wrap.querySelector('iframe, video');
+			if (!media) { return; }
+			seen.add(wrap);
+			setTimeout(function () { wrap.classList.add('m-ar-ok'); }, 1500);
+			if (media.tagName === 'VIDEO') {
+				if (media.videoWidth) { apply(wrap, media.videoWidth, media.videoHeight); return; }
+				media.addEventListener('loadedmetadata', function () { apply(wrap, media.videoWidth, media.videoHeight); });
+				return;
+			}
+			var src = media.getAttribute('src') || '';
+			var vm = src.match(/player\.vimeo\.com\/video\/(\d+)/);
+			if (vm) {
+				var hash = (src.match(/[?&]h=([a-z0-9]+)/i) || [])[1];
+				fetch('https://vimeo.com/api/oembed.json?url=' + encodeURIComponent('https://vimeo.com/' + vm[1] + (hash ? '/' + hash : '')))
+					.then(function (r) { return r.json(); })
+					.then(function (j) { apply(wrap, j.width, j.height); })
+					.catch(function () { apply(wrap); });
+				return;
+			}
+			if (/youtube|youtu\.be/.test(src)) {
+				var short = /shorts/.test(src);
+				apply(wrap, short ? 9 : 16, short ? 16 : 9);
+				return;
+			}
+			apply(wrap);
+		}
+		function scan() {
+			all('.elementor-lightbox .elementor-video-wrapper').forEach(fix);
+		}
+		new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+	}
+
 	function init() {
+		lightboxVideo();
 		transitions();
 		cursor();
 		if (auto) {
