@@ -50,7 +50,7 @@ class Scrolla_SEO {
 	private function socials(): array {
 		$s = self::get();
 		$out = [];
-		foreach ( [ 'facebook', 'instagram', 'linkedin', 'youtube', 'tiktok', 'x', 'pinterest', 'vimeo', 'google_url' ] as $k ) {
+		foreach ( [ 'facebook', 'instagram', 'linkedin', 'youtube', 'tiktok', 'x', 'pinterest', 'vimeo' ] as $k ) {
 			$v = $this->algemeen( $k );
 			if ( $v && filter_var( $v, FILTER_VALIDATE_URL ) ) {
 				$out[] = $v;
@@ -101,12 +101,14 @@ class Scrolla_SEO {
 		}
 		$s        = self::get();
 		$org_id   = '';
+		$has_org  = false;
 		$diensten = $this->diensten();
 		foreach ( $data as $k => $e ) {
 			if ( ! is_array( $e ) || ! $this->is_business( $e ) ) {
 				continue;
 			}
-			$org_id = $e['@id'] ?? $org_id;
+			$org_id  = $e['@id'] ?? $org_id;
+			$has_org = true;
 			$tel    = $this->algemeen( 'telefoon' );
 			$mail   = $this->algemeen( 'email' );
 			if ( $tel && empty( $e['telephone'] ) ) {
@@ -153,6 +155,11 @@ class Scrolla_SEO {
 				];
 			}
 			$data[ $k ] = $e;
+		}
+
+		// Geen bedrijfsentiteit in deze graph (bijv. schema uit voor dit berichttype): verwijs naar die van Rank Math.
+		if ( ! $has_org ) {
+			$org_id = home_url( '/#organization' );
 		}
 
 		// Dienstpagina: eigen Service-schema.
@@ -332,6 +339,45 @@ class Scrolla_SEO {
 	/* ---------- REST ---------- */
 
 	public function rest(): void {
+		// Rank Math-instellingen lezen en per sleutel bijwerken (alleen opties rank-math-options-*).
+		register_rest_route( 'scrolla/v1', '/seo/rankmath', [
+			[
+				'methods'             => 'GET',
+				'callback'            => function ( WP_REST_Request $r ) {
+					$opt = sanitize_key( (string) $r->get_param( 'option' ) );
+					if ( 0 !== strpos( $opt, 'rank-math-options-' ) ) {
+						return new WP_Error( 'ongeldig', 'Alleen rank-math-options-*.', [ 'status' => 400 ] );
+					}
+					$all = (array) get_option( $opt, [] );
+					$f   = (string) $r->get_param( 'filter' );
+					return $f ? array_filter( $all, function ( $k ) use ( $f ) {
+						return false !== strpos( $k, $f );
+					}, ARRAY_FILTER_USE_KEY ) : $all;
+				},
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+			],
+			[
+				'methods'             => 'POST',
+				'callback'            => function ( WP_REST_Request $r ) {
+					$p   = (array) $r->get_json_params();
+					$opt = sanitize_key( (string) ( $p['option'] ?? '' ) );
+					if ( 0 !== strpos( $opt, 'rank-math-options-' ) || empty( $p['set'] ) || ! is_array( $p['set'] ) ) {
+						return new WP_Error( 'ongeldig', 'Geef option (rank-math-options-*) en set {sleutel: waarde}.', [ 'status' => 400 ] );
+					}
+					$all = (array) get_option( $opt, [] );
+					foreach ( $p['set'] as $k => $v ) {
+						$all[ sanitize_key( $k ) ] = is_array( $v ) ? map_deep( $v, 'sanitize_text_field' ) : sanitize_text_field( (string) $v );
+					}
+					update_option( $opt, $all );
+					return array_intersect_key( $all, $p['set'] );
+				},
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+			],
+		] );
 		register_rest_route( 'scrolla/v1', '/seo', [
 			[
 				'methods'             => 'GET',
