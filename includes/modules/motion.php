@@ -140,6 +140,8 @@ class Scrolla_Motion {
 			. '.elementor-lightbox.dialog-lightbox-widget{z-index:2147481000!important;background:rgba(18,17,22,.9)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}'
 			. '.m-lb .elementor-lightbox .elementor-video-wrapper{opacity:0;transform:scale(.94);transition:opacity .5s ease,transform .8s var(--m-ease);box-shadow:0 30px 80px rgba(0,0,0,.45)}'
 			. '.m-lb .elementor-lightbox .elementor-video-wrapper.m-ar-ok{opacity:1;transform:none}'
+			. '.m-lb .elementor-lightbox .elementor-video-wrapper{width:min(88vw,calc(84vh * var(--video-aspect-ratio,1.7778)))!important;height:auto!important;max-height:84vh!important;aspect-ratio:var(--video-aspect-ratio,1.7778)!important;margin:auto}'
+			. '.m-lb .elementor-lightbox .elementor-video-wrapper iframe,.m-lb .elementor-lightbox .elementor-video-wrapper video{width:100%!important;height:100%!important}'
 			. '.elementor-lightbox .dialog-lightbox-close-button{top:24px!important;right:24px!important;width:52px;height:52px;display:flex!important;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);font-size:18px!important;transition:background .3s,color .3s,transform .5s var(--m-ease)}'
 			. '.elementor-lightbox .dialog-lightbox-close-button:hover{background:#fff;color:#111!important;transform:rotate(90deg)}'
 			. '.m-cursor{position:fixed;left:0;top:0;z-index:2147482000;pointer-events:none;opacity:0;transition:opacity .3s}'
