@@ -629,7 +629,7 @@
 		/* Oude scroll-reveal-klassen ook laten meekleuren. */
 		all('.scroll-reveal-text', root).forEach(function (el) { if (claim(el)) { scrub(el); } });
 		all('.elementor-widget-heading .elementor-heading-title', root).forEach(function (t) {
-			if (!/^H[12]$/.test(t.tagName) || t.closest(SKIP + ', .elementor-location-header')) {
+			if (!/^H[12]$/.test(t.tagName) || t.closest(SKIP + ', .elementor-location-header, .e-loop-item')) {
 				return;
 			}
 			var w = t.closest('.elementor-widget-heading');
@@ -639,13 +639,13 @@
 			lines(t, false, delayFor(w));
 		});
 		all('.elementor-widget-text-editor', root).forEach(function (w) {
-			if (w.closest('.elementor-location-header') || !claim(w)) {
+			if (w.closest('.elementor-location-header, .e-loop-item') || !claim(w)) {
 				return;
 			}
 			para(w, delayFor(w));
 		});
 		all('.elementor-widget-button', root).forEach(function (w) {
-			if (w.closest('.elementor-location-header') || !claim(w)) {
+			if (w.closest('.elementor-location-header, .e-loop-item') || !claim(w)) {
 				return;
 			}
 			up(w, { delay: delayFor(w), y: 30 });

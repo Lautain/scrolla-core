@@ -111,8 +111,8 @@ class Scrolla_Motion {
 		$hide = [
 			'.m-on .m-up', '.m-on .m-split', '.m-on .m-chars', '.m-on .m-clip', '.m-on .m-stagger>*',
 			'.m-on .m-stagger .e-loop-item:not(.swiper-slide)', '.m-on .m-tilt>*', '.m-on .m-pixels>*', '.m-on .m-steps>*',
-			'.m-on.m-auto .elementor-widget-heading:not(.m-none) :is(h1,h2).elementor-heading-title',
-			'.m-on.m-auto .elementor-widget-button:not(.m-none)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none)',
+			'.m-on.m-auto .elementor-widget-heading:not(.m-none):not(.e-loop-item *) :is(h1,h2).elementor-heading-title',
+			'.m-on.m-auto .elementor-widget-button:not(.m-none):not(.e-loop-item *)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none):not(.e-loop-item *)',
 			'.m-on.m-auto .elementor-widget-loop-grid:not(.m-none) .e-loop-item',
 			'.m-on.m-auto .e-n-accordion-item',
 			'.m-on.m-auto .elementor-location-header .e-con>.elementor-element',
