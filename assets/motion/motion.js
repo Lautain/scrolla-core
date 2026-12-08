@@ -640,6 +640,7 @@
 			}
 			c.classList.toggle('is-label', !!l);
 			c.classList.toggle('is-link', !l && !!t.closest('a, button, summary, label, select, input, textarea, [role="button"], .elementor-swiper-button'));
+			c.classList.toggle('is-btn', !l && !!t.closest('.elementor-button, .m-magnet, .elementor-swiper-button'));
 		}, { passive: true });
 		document.addEventListener('pointerdown', function () { c.classList.add('is-down'); });
 		document.addEventListener('pointerup', function () { c.classList.remove('is-down'); });

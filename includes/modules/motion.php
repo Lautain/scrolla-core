@@ -146,6 +146,7 @@ class Scrolla_Motion {
 			. '.m-cursor.is-label.is-down .m-cursor-dot{transform:scale(7)}'
 			. '.m-trail{position:fixed;left:0;top:0;width:20px;height:20px;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:2147481999;opacity:0}'
 			. '.m-cursor.is-link .m-cursor-dot{transform:scale(3.6) rotate(90deg)}'
+			. '.m-cursor.is-btn .m-cursor-dot{transform:scale(0) rotate(90deg)}'
 			. '.m-marquee{overflow:hidden;white-space:nowrap}'
 			. '.m-mq-track{display:inline-flex;flex-wrap:nowrap;will-change:transform}'
 			. '.m-steps{position:relative}.m-steps-line{position:absolute;left:0;right:0;top:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;opacity:.45;pointer-events:none}'
