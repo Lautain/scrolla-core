@@ -89,3 +89,39 @@ add_action( 'wp_enqueue_scripts', function () {
 if ( ! defined( 'DISALLOW_FILE_EDIT' ) ) {
 	define( 'DISALLOW_FILE_EDIT', true );
 }
+
+/**
+ * Na klonen (bijv. van bp.scrolla.dev) verwijzen Elementors lokale Google Fonts-bestanden nog naar het oude domein.
+ * De browser blokkeert die (CORS), waardoor fonts stil terugvallen. Oude bestanden weg, Elementor maakt ze opnieuw.
+ */
+add_action( 'admin_init', function () {
+	if ( get_transient( 'scrolla_fonts_check' ) ) {
+		return;
+	}
+	set_transient( 'scrolla_fonts_check', 1, HOUR_IN_SECONDS );
+	$dir  = trailingslashit( wp_upload_dir()['basedir'] ) . 'elementor/google-fonts/css/';
+	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	if ( ! $host || ! is_dir( $dir ) ) {
+		return;
+	}
+	$weg = [];
+	foreach ( (array) glob( $dir . '*.css' ) as $file ) {
+		$css = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		if ( preg_match_all( '#url\(\s*[\'"]?https?://([^/\'")]+)/#i', $css, $m ) && array_diff( array_unique( $m[1] ), [ $host ] ) ) {
+			wp_delete_file( $file );
+			$weg[] = basename( $file, '.css' );
+		}
+	}
+	if ( $weg ) {
+		$opt = get_option( '_elementor_local_google_fonts', [] );
+		if ( is_array( $opt ) ) {
+			foreach ( $weg as $font ) {
+				unset( $opt[ $font ] );
+			}
+			update_option( '_elementor_local_google_fonts', $opt );
+		}
+		if ( class_exists( '\Elementor\Plugin' ) ) {
+			\Elementor\Plugin::$instance->files_manager->clear_cache();
+		}
+	}
+} );
