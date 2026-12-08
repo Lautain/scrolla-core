@@ -33,3 +33,9 @@ Alle plug-ins en thema's werken automatisch bij. Uitzondering per site via het f
 ## Geteste updates
 
 bp.scrolla.dev staat in kanariemodus (`scrolla_kanarie` = `bp.scrolla.dev`; geldt alleen op die host, klonen erven het dus niet) en werkt alles direct bij. Claude test de blueprint en zet de geteste versies in `onderhoud.json`. Elke site haalt dat bestand dagelijks op en werkt de stack automatisch bij tot en met die versies. `terugdraaien` (plug-in of thema van wordpress.org, optioneel per site) zet een versie terug. Status: `GET /wp-json/scrolla/v1/status`.
+
+## Animaties (motion)
+
+GSAP 3.15 met ScrollTrigger en SplitText, zelf gehost in `assets/motion/`, uitgesteld geladen en alleen op de voorkant. Standaard uit; per site aanzetten met `POST /wp-json/scrolla/v1/motion` en `{"aan":true,"auto":true}`.
+
+Zet in Elementor een CSS-klasse op een widget of container: `m-split`, `m-chars`, `m-scrub`, `m-up`, `m-stagger`, `m-clip`, `m-parallax`, `m-zoom`, `m-count`, `m-tilt`, `m-pixels`, `m-spin`, `m-magnet`, `m-none`. Met `auto` krijgen h1/h2, tekst, knoppen en loop-grids vanzelf een animatie. Geen smooth scroll. Bij `prefers-reduced-motion` en in de editor: niets.
