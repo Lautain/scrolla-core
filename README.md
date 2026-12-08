@@ -36,6 +36,8 @@ bp.scrolla.dev staat in kanariemodus (`scrolla_kanarie` = `bp.scrolla.dev`; geld
 
 ## Animaties (motion)
 
-GSAP 3.15 met ScrollTrigger en SplitText, zelf gehost in `assets/motion/`, uitgesteld geladen en alleen op de voorkant. Standaard uit; per site aanzetten met `POST /wp-json/scrolla/v1/motion` en `{"aan":true,"auto":true}`.
+GSAP 3.15 met ScrollTrigger en SplitText, zelf gehost in `assets/motion/`, uitgesteld geladen en alleen op de voorkant. Standaard uit; per site aanzetten met `POST /wp-json/scrolla/v1/motion` en `{"aan":true,"auto":true,"overgang":true,"cursor":true}` (optioneel `kleur`, `logo` voor het overgangsvlak).
 
-Zet in Elementor een CSS-klasse op een widget of container: `m-split`, `m-chars`, `m-scrub`, `m-up`, `m-stagger`, `m-clip`, `m-parallax`, `m-zoom`, `m-count`, `m-tilt`, `m-pixels`, `m-spin`, `m-magnet`, `m-none`. Met `auto` krijgen h1/h2, tekst, knoppen en loop-grids vanzelf een animatie. Geen smooth scroll. Bij `prefers-reduced-motion` en in de editor: niets.
+Auto: intro (header, hero), hero-uitloop bij scrollen, koppen per regel, tekst per regel, knoppen met tekst-roll en magneet, afbeeldingen met gordijn en parallax, loop-items en carrousels met clip-reveal, 3D-tilt op kaarten, FAQ-regels, footer-reveal, cursor met labels, paginaovergang (alleen interne links).
+
+Klassen: `m-split`, `m-chars`, `m-scrub`, `m-up`, `m-stagger`, `m-clip`, `m-parallax`, `m-zoom`, `m-count`, `m-tilt`, `m-pixels`, `m-spin`, `m-magnet`, `m-marquee` (`data-speed`), `m-steps`, `m-hero`, `m-tilt3d`, `m-none`; `data-cursor="Label"`. Geen smooth scroll. Bij `prefers-reduced-motion` en in de editor: niets.

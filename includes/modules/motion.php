@@ -2,24 +2,20 @@
 /**
  * Module Animaties (motion).
  * GSAP + ScrollTrigger + SplitText, zelf gehost, uitgesteld geladen en alleen op de voorkant.
- * Staat per site aan via optie scrolla_motion (REST: POST /scrolla/v1/motion {"aan":true,"auto":true}).
+ * Staat per site aan via optie scrolla_motion:
+ *   POST /wp-json/scrolla/v1/motion {"aan":true,"auto":true,"overgang":true,"cursor":true,"kleur":"#1F1E25","logo":"https://…/logo.svg"}
  *
- * Gebruik in Elementor: zet een CSS-klasse op een widget of container.
- *   m-split     koppen regel voor regel omhoog (SplitText, met masker)
- *   m-chars     koppen letter voor letter (voor de hero)
- *   m-scrub     tekst kleurt woord voor woord mee met scrollen
- *   m-up        omhoog infaden
- *   m-stagger   kinderen (ook loop-items) na elkaar infaden
- *   m-clip      afbeelding of video onthullen met clip-path en lichte zoom
- *   m-parallax  afbeelding verschuift met scrollen (scrub)
- *   m-zoom      achtergrond zoomt rustig uit bij laden (hero)
- *   m-count     getallen tellen op (houdt komma en tekst eromheen)
- *   m-tilt      kinderen kantelen en vallen op hun plek
- *   m-pixels    kinderen verschijnen in willekeurige volgorde en zweven licht
- *   m-spin      draait mee met scrollen (ronde tekst)
- *   m-magnet    knop beweegt licht mee met de muis (alleen desktop)
- *   m-none      nooit animeren (ook niet automatisch)
- * Met auto aan krijgen h1/h2-koppen, tekst, knoppen en loop-grids vanzelf een passende animatie.
+ * Auto (standaard aan): intro bij laden (header, hero), koppen regel voor regel, tekst per regel, knoppen,
+ * afbeeldingen met gordijn en parallax, loop-items met clip-reveal en 3D-tilt, carrousels, FAQ-regels,
+ * tekst-roll op knoppen en menu, hero-uitloop bij scrollen, footer-reveal.
+ * Overgang: paginaovergang met een vlak in de merkkleur (alleen bij interne links, niet bij het eerste bezoek).
+ * Cursor: volgende cirkel met labels (Bekijk, Play, Sleep), alleen desktop met muis.
+ *
+ * Extra presets via CSS-klasse in Elementor:
+ *   m-split, m-chars, m-scrub, m-up, m-stagger, m-clip, m-parallax, m-zoom, m-count, m-tilt, m-pixels,
+ *   m-spin, m-magnet, m-marquee (tekst of logo's die meelopen met de scrollsnelheid), m-steps (stappen met
+ *   lijn die meeloopt), m-hero (forceer hero), m-none (nooit animeren).
+ *   data-cursor="Tekst" op een element geeft de cursor een eigen label.
  * prefers-reduced-motion en de Elementor-editor: geen animaties, alles direct zichtbaar.
  */
 
@@ -32,9 +28,14 @@ class Scrolla_Motion {
 	public static function settings(): array {
 		$o = get_option( self::OPTION, [] );
 		$o = is_array( $o ) ? $o : [];
+		$b = fn( $k, $def ) => array_key_exists( $k, $o ) ? ! empty( $o[ $k ] ) : $def;
 		return [
-			'aan'  => ! empty( $o['aan'] ),
-			'auto' => ! array_key_exists( 'auto', $o ) || ! empty( $o['auto'] ),
+			'aan'      => $b( 'aan', false ),
+			'auto'     => $b( 'auto', true ),
+			'overgang' => $b( 'overgang', true ),
+			'cursor'   => $b( 'cursor', true ),
+			'kleur'    => isset( $o['kleur'] ) && preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $o['kleur'] ) ? $o['kleur'] : '',
+			'logo'     => isset( $o['logo'] ) ? esc_url_raw( (string) $o['logo'] ) : '',
 		];
 	}
 
@@ -46,7 +47,7 @@ class Scrolla_Motion {
 	}
 
 	private function active(): bool {
-		if ( is_admin() || ! self::settings()['aan'] ) {
+		if ( is_admin() || ! self::settings()['aan'] || is_customize_preview() ) {
 			return false;
 		}
 		if ( isset( $_GET['elementor-preview'] ) || ( class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->preview && \Elementor\Plugin::$instance->preview->is_preview_mode() ) ) { // phpcs:ignore WordPress.Security.NonceVerification
@@ -62,37 +63,91 @@ class Scrolla_Motion {
 				'methods'             => 'POST',
 				'permission_callback' => fn() => scrolla_is_scrolla_user(),
 				'callback'            => function ( WP_REST_Request $r ) {
-					$cur = self::settings();
-					$new = [
-						'aan'  => null === $r->get_param( 'aan' ) ? $cur['aan'] : (bool) $r->get_param( 'aan' ),
-						'auto' => null === $r->get_param( 'auto' ) ? $cur['auto'] : (bool) $r->get_param( 'auto' ),
-					];
+					$new = self::settings();
+					foreach ( [ 'aan', 'auto', 'overgang', 'cursor' ] as $k ) {
+						if ( null !== $r->get_param( $k ) ) {
+							$new[ $k ] = (bool) $r->get_param( $k );
+						}
+					}
+					foreach ( [ 'kleur', 'logo' ] as $k ) {
+						if ( null !== $r->get_param( $k ) ) {
+							$new[ $k ] = (string) $r->get_param( $k );
+						}
+					}
 					update_option( self::OPTION, $new, true );
-					return $new;
+					return self::settings();
 				},
 			],
 		] );
 	}
 
-	/** Vroeg in de head: klasse op <html> zodat elementen verborgen starten (geen flits). Vangnet na 3 s. */
+	private static function logo(): string {
+		$s = self::settings();
+		if ( $s['logo'] ) {
+			return $s['logo'];
+		}
+		$kit = (int) get_option( 'elementor_active_kit' );
+		$set = $kit ? get_post_meta( $kit, '_elementor_page_settings', true ) : [];
+		$id  = (int) ( is_array( $set ) ? ( $set['site_logo']['id'] ?? 0 ) : 0 );
+		$id  = $id ? $id : (int) get_theme_mod( 'custom_logo' );
+		return $id ? (string) wp_get_attachment_image_url( $id, 'medium' ) : '';
+	}
+
+	/** Vroeg in de head: klassen op <html> (geen flits), paginaovergang en vangnet na 3 s. */
 	public function head(): void {
 		if ( ! $this->active() ) {
 			return;
 		}
-		$auto = self::settings()['auto'] ? ' m-auto' : '';
-		echo "<script>(function(d){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;var h=d.documentElement;h.className+=' m-on" . esc_js( $auto ) . "';setTimeout(function(){if(!h.classList.contains('m-ready'))h.classList.remove('m-on')},3000)})(document);</script>\n";
-		echo '<style id="scrolla-motion-css">' . $this->css() . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+		$s    = self::settings();
+		$cls  = ' m-on' . ( $s['auto'] ? ' m-auto' : '' );
+		$veil = $s['overgang'] ? 1 : 0;
+		echo "<script>(function(d,w){var h=d.documentElement;if(w.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.className+='" . esc_js( $cls ) . "';"
+			. 'if(' . $veil . "){try{if(sessionStorage.getItem('m-veil')){sessionStorage.removeItem('m-veil');h.className+=' m-enter';var g=0,go=function(){if(g)return;g=1;requestAnimationFrame(function(){h.classList.add('m-enter-go');setTimeout(function(){h.classList.remove('m-enter','m-enter-go')},1100)})};d.readyState!='loading'?go():d.addEventListener('DOMContentLoaded',go);setTimeout(go,1500)}}catch(e){}}"
+			. "setTimeout(function(){if(!h.classList.contains('m-ready'))h.classList.remove('m-on')},3000)})(document,window);</script>\n";
+		echo '<style id="scrolla-motion-css">' . $this->css( $s ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 
-	private function css(): string {
-		$hide = '.m-on .m-up,.m-on .m-split,.m-on .m-chars,.m-on .m-clip,.m-on .m-stagger>*,.m-on .m-stagger .e-loop-item:not(.swiper-slide),.m-on .m-tilt>*,.m-on .m-pixels>*'
-			. ',.m-on.m-auto .elementor-widget-heading:not(.m-none) :is(h1,h2).elementor-heading-title'
-			. ',.m-on.m-auto .elementor-widget-button:not(.m-none),.m-on.m-auto .elementor-widget-text-editor:not(.m-none)'
-			. ',.m-on.m-auto .elementor-widget-loop-grid:not(.m-none) .e-loop-item';
-		return $hide . '{visibility:hidden}'
+	private function css( array $s ): string {
+		$hide = [
+			'.m-on .m-up', '.m-on .m-split', '.m-on .m-chars', '.m-on .m-clip', '.m-on .m-stagger>*',
+			'.m-on .m-stagger .e-loop-item:not(.swiper-slide)', '.m-on .m-tilt>*', '.m-on .m-pixels>*', '.m-on .m-steps>*',
+			'.m-on.m-auto .elementor-widget-heading:not(.m-none) :is(h1,h2).elementor-heading-title',
+			'.m-on.m-auto .elementor-widget-button:not(.m-none)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none)',
+			'.m-on.m-auto .elementor-widget-loop-grid:not(.m-none) .e-loop-item',
+			'.m-on.m-auto .e-n-accordion-item',
+			'.m-on.m-auto .elementor-location-header .e-con>.elementor-element',
+			'.m-cwait .swiper-slide',
+		];
+		$veil = $s['kleur'] ? $s['kleur'] : 'var(--e-global-color-secondary,#111)';
+		$logo = self::logo();
+		return implode( ',', $hide ) . '{visibility:hidden}'
+			. ':root{--m-ease:cubic-bezier(.16,1,.3,1);--m-io:cubic-bezier(.76,0,.24,1)}'
 			. '.m-line-mask{padding-bottom:.12em;margin-bottom:-.12em}'
-			. '.m-clip,.m-parallax{overflow:hidden}'
-			. '@media (prefers-reduced-motion:reduce){.m-on *{visibility:visible!important}}';
+			. '.m-clip,.m-parallax,.m-img{overflow:hidden}'
+			. 'html.m-enter::after,html.m-leave::after{content:"";position:fixed;inset:0;z-index:2147483000;background:' . $veil . ( $logo ? ' url("' . esc_url( $logo ) . '") no-repeat center/min(160px,30vw) auto' : '' ) . ';pointer-events:none}'
+			. 'html.m-enter::after{clip-path:inset(0 0 0 0);transition:clip-path .95s var(--m-io)}'
+			. 'html.m-enter.m-enter-go::after{clip-path:inset(0 0 100% 0)}'
+			. 'html.m-leave::after{clip-path:inset(100% 0 0 0);transition:clip-path .6s var(--m-io);pointer-events:all}'
+			. 'html.m-leave.m-leave-go::after{clip-path:inset(0 0 0 0)}'
+			. '.m-roll{display:inline-grid;overflow:hidden;vertical-align:top}'
+			. '.m-roll>span{grid-area:1/1;transition:transform .6s var(--m-ease)}'
+			. '.m-roll-b{transform:translateY(110%)}'
+			. ':is(a,button,.e-loop-item,.m-roll-host):hover .m-roll-a{transform:translateY(-110%)}'
+			. ':is(a,button,.e-loop-item,.m-roll-host):hover .m-roll-b{transform:none}'
+			. '.m-cursor{position:fixed;left:0;top:0;z-index:2147482000;pointer-events:none;opacity:0;transition:opacity .3s}'
+			. '.m-cursor.is-on{opacity:1}'
+			. '.m-cursor-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;mix-blend-mode:difference;transition:transform .5s var(--m-ease),background-color .3s}'
+			. '.m-cursor.is-link .m-cursor-dot{transform:scale(3.6)}'
+			. '.m-cursor.is-label .m-cursor-dot{transform:scale(8);mix-blend-mode:normal;background:var(--e-global-color-nzklich,#eee)}'
+			. '.m-cursor-label{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(.4);opacity:0;font:500 12px/1 var(--e-global-typography-nzklabl-font-family,inherit),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--e-global-color-secondary,#111);white-space:nowrap;transition:transform .5s var(--m-ease),opacity .3s}'
+			. '.m-cursor.is-label .m-cursor-label{opacity:1;transform:translate(-50%,-50%) scale(1)}'
+			. '.m-cursor.is-down .m-cursor-dot{transform:scale(.7)}'
+			. '.m-cursor.is-label.is-down .m-cursor-dot{transform:scale(7)}'
+			. '.m-marquee{overflow:hidden;white-space:nowrap}'
+			. '.m-mq-track{display:inline-flex;flex-wrap:nowrap;will-change:transform}'
+			. '.m-steps{position:relative}.m-steps-line{position:absolute;left:0;right:0;top:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;opacity:.45;pointer-events:none}'
+			. '.elementor-location-footer{overflow:clip}'
+			. '@media (prefers-reduced-motion:reduce){.m-on *{visibility:visible!important}html.m-enter::after{display:none}}';
 	}
 
 	public function enqueue(): void {
@@ -101,10 +156,12 @@ class Scrolla_Motion {
 		}
 		$url = SCROLLA_CORE_URL . 'assets/motion/';
 		$v   = SCROLLA_CORE_VERSION;
+		$s   = self::settings();
 		wp_enqueue_script( 'scrolla-gsap', $url . 'gsap.min.js', [], '3.15.1', true );
 		wp_enqueue_script( 'scrolla-gsap-st', $url . 'ScrollTrigger.min.js', [ 'scrolla-gsap' ], '3.15.1', true );
 		wp_enqueue_script( 'scrolla-gsap-split', $url . 'SplitText.min.js', [ 'scrolla-gsap' ], '3.15.1', true );
-		wp_enqueue_script( 'scrolla-motion', $url . 'motion.js', [ 'scrolla-gsap', 'scrolla-gsap-st', 'scrolla-gsap-split' ], $v, true );
+		wp_enqueue_script( 'scrolla-motion', $url . 'motion.js', [ 'scrolla-gsap', 'scrolla-gsap-st', 'scrolla-gsap-split' ], $v . '.' . filemtime( SCROLLA_CORE_DIR . 'assets/motion/motion.js' ), true );
+		wp_add_inline_script( 'scrolla-motion', 'window.scrollaMotion=' . wp_json_encode( [ 'overgang' => $s['overgang'], 'cursor' => $s['cursor'] ] ) . ';', 'before' );
 	}
 
 	public function defer( string $tag, string $handle ): string {
