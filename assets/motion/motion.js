@@ -339,7 +339,8 @@
 			svg.setAttribute('role', 'img');
 			svg.setAttribute('aria-label', img.getAttribute('alt') || 'Logo');
 			svg.setAttribute('class', (img.getAttribute('class') || '') + ' m-logo-svg');
-			svg.style.cssText = 'display:block;width:' + img.getBoundingClientRect().width + 'px;max-width:100%;height:auto;overflow:visible';
+			var iw = img.getBoundingClientRect().width;
+			svg.style.cssText = 'display:block;width:' + (iw ? iw + 'px' : '100%') + ';max-width:100%;height:auto;overflow:visible';
 			img.replaceWith(svg);
 			var parts = all('path, polygon, rect:not([fill="none"])', svg).filter(function (p) { return p.getAttribute('fill') !== 'none'; });
 			if (!parts.length) { return; }
@@ -355,8 +356,8 @@
 				});
 			}
 			if (desktop) {
-				(el.querySelector('a') || el).addEventListener('pointerenter', function () {
-					gsap.to(parts, { y: -8, rotation: function (i) { return (i % 2 ? 8 : -8); }, duration: 0.22, ease: 'power2.out', stagger: 0.05, yoyo: true, repeat: 1, overwrite: 'auto' });
+				el.addEventListener('pointerenter', function () {
+					gsap.to(parts, { yPercent: -14, rotation: function (i) { return (i % 2 ? 9 : -9); }, duration: 0.22, ease: 'power2.out', stagger: 0.05, yoyo: true, repeat: 1, overwrite: 'auto' });
 				});
 			}
 			if (inHeader) {
