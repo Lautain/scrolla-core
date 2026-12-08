@@ -20,6 +20,13 @@ class Scrolla_Core_Settings {
 	public static function get( string $key = '' ) {
 		$s                    = self::DEFAULTS;
 		$s['login_whitelist'] = (string) get_option( 'scrolla_login_whitelist', '' );
+		// Uitzonderingen per site (bijv. fotograaf: hogere kwaliteit). Alleen bekende sleutels, via REST /scrolla/v1/instellingen.
+		$o = get_option( 'scrolla_core_instellingen', [] );
+		foreach ( is_array( $o ) ? $o : [] as $k => $v ) {
+			if ( in_array( $k, [ 'media_quality', 'media_max', 'revisions' ], true ) && is_numeric( $v ) ) {
+				$s[ $k ] = (int) $v;
+			}
+		}
 		return $key ? ( $s[ $key ] ?? null ) : $s;
 	}
 
