@@ -273,7 +273,7 @@
 		});
 	}
 
-	/* Pixels: bouwen op uit willekeurige blokjes, zweven mee, flikkeren af en toe en wijken voor de muis. */
+	/* Pixels: bouwen in willekeurige volgorde op en blijven op hun plek; af en toe licht er rustig één op. */
 	var pixelPool = [];
 	function pixels(el) {
 		var items = all('i, .pixel:not(.empty)', el);
@@ -281,103 +281,45 @@
 			items = kids(el);
 		}
 		gsap.set(el, { autoAlpha: 1 });
-		gsap.fromTo(items, { autoAlpha: 0, scale: 0, rotation: function () { return gsap.utils.random(-45, 45); } }, {
-			autoAlpha: 1, scale: 1, rotation: 0, duration: 1.1, ease: 'back.out(1.8)',
-			stagger: { each: 0.06, from: 'random' }, delay: inHero(el) ? INTRO + 0.4 : 0,
+		gsap.fromTo(items, { autoAlpha: 0 }, {
+			autoAlpha: 1, duration: 0.5, ease: 'steps(3)',
+			stagger: { each: 0.07, from: 'random' }, delay: inHero(el) ? INTRO + 0.4 : 0,
 			scrollTrigger: trigger(el, 'top 92%')
 		});
-		gsap.to(items, {
-			y: function (i) { return (i % 2 ? -1 : 1) * (40 + (i % 3) * 30); },
-			ease: 'none',
-			scrollTrigger: { trigger: el.parentElement || el, start: 'top bottom', end: 'bottom top', scrub: 1.2 }
-		});
-		items.forEach(function (it) {
-			pixelPool.push({
-				el: it,
-				x: gsap.quickTo(it, 'xPercent', { duration: 0.8, ease: 'power3' }),
-				yy: gsap.quickTo(it, 'yPercent', { duration: 0.8, ease: 'power3' }),
-				s: gsap.quickTo(it, 'scale', { duration: 0.6, ease: 'power3' }),
-				d: 0.5 + Math.random()
-			});
-		});
+		pixelPool = pixelPool.concat(items);
 	}
 	function pixelLife() {
 		if (!pixelPool.length) {
 			return;
 		}
-		/* Af en toe een blokje dat oplicht. */
 		setInterval(function () {
 			if (document.hidden) { return; }
-			var vis = pixelPool.filter(function (p) { var r = p.el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; });
+			var vis = pixelPool.filter(function (p) { var r = p.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; });
 			if (!vis.length) { return; }
 			var p = vis[Math.floor(Math.random() * vis.length)];
-			gsap.fromTo(p.el, { opacity: 1 }, { opacity: gsap.utils.random(0.15, 0.5), duration: 0.18, yoyo: true, repeat: 3, ease: 'steps(2)' });
-		}, 900);
-		if (!desktop) {
-			return;
-		}
-		/* Blokjes in de buurt van de muis wijken uit en groeien. */
-		var mx = -999, my = -999, ticking = false;
-		window.addEventListener('pointermove', function (e) {
-			mx = e.clientX; my = e.clientY;
-			if (ticking) { return; }
-			ticking = true;
-			requestAnimationFrame(function () {
-				ticking = false;
-				pixelPool.forEach(function (p) {
-					var r = p.el.getBoundingClientRect();
-					if (r.bottom < 0 || r.top > window.innerHeight) { return; }
-					var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-					var dx = cx - mx, dy = cy - my, dist = Math.sqrt(dx * dx + dy * dy) || 1;
-					var f = Math.max(0, 1 - dist / 260);
-					p.x(dx / dist * 28 * f * p.d);
-					p.yy(dy / dist * 28 * f * p.d);
-					p.s(1 + 0.18 * f);
-				});
-			});
-		}, { passive: true });
+			gsap.fromTo(p, { opacity: 1 }, { opacity: 0.35, duration: 1.4, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+		}, 1600);
 	}
 
-	/* Foto's die uitwaaieren vanuit één stapel en rechttrekken bij hover. */
+	/* Foto's die met het scrollen groter worden en uit elkaar schuiven. */
 	function fan(el) {
 		var items = all('.elementor-widget-image', el).filter(function (w) { return w.querySelector('img') && !/\.svg/i.test(w.querySelector('img').src); });
 		if (!items.length) {
 			return;
 		}
 		var box = el.getBoundingClientRect();
-		var cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-		function rotOf(node) {
-			var deg = 0;
-			while (node && node !== el) {
-				var m = getComputedStyle(node).transform;
-				if (m && m !== 'none') {
-					var v = m.split('(')[1].split(')')[0].split(',');
-					deg += Math.atan2(+v[1], +v[0]) * 180 / Math.PI;
-				}
-				node = node.parentElement;
-			}
-			return deg;
-		}
-		items.forEach(function (it, i) {
-			var rot = rotOf(it);
-			gsap.set(it, { visibility: 'visible' });
+		var cx = box.left + box.width / 2;
+		var spread = desktop ? 1 : 0.4;
+		items.forEach(function (it) {
 			var r = it.getBoundingClientRect();
-			var dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-			gsap.from(it, {
-				x: dx * 0.85, y: dy * 0.85 + 120, rotation: (i - 1) * -6, scale: 0.82, autoAlpha: 0, ease: 'power2.out',
-				scrollTrigger: { trigger: el, start: 'top 90%', end: 'center 55%', scrub: 1 }
+			var dx = (r.left + r.width / 2) - cx;
+			var dir = Math.abs(dx) < 20 ? 0 : (dx > 0 ? 1 : -1);
+			gsap.set(it, { visibility: 'visible' });
+			gsap.fromTo(it, { x: -dx * 0.55, scale: 0.78 }, {
+				x: dir * box.width * 0.09 * spread, scale: dir ? 1.08 : 1.16, ease: 'none',
+				scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.8 }
 			});
-			var im = it.querySelector('img');
-			if (desktop && im) {
-				var host = it.parentElement && it.parentElement !== el ? it.parentElement : it;
-				it.addEventListener('pointerenter', function () {
-					host.style.zIndex = 5;
-					gsap.to(im, { rotation: -rot, scale: 1.06, duration: 0.8, ease: EASE });
-				});
-				it.addEventListener('pointerleave', function () {
-					gsap.to(im, { rotation: 0, scale: 1, duration: 0.9, ease: EASE, onComplete: function () { host.style.zIndex = ''; } });
-				});
-			}
+			gsap.from(it, { autoAlpha: 0, duration: 1, ease: 'power2.out', scrollTrigger: trigger(el, 'top 85%') });
 		});
 	}
 
@@ -623,26 +565,9 @@
 			if (t.closest('.swiper') && !t.closest('a,button,.elementor-swiper-button')) { return 'Sleep'; }
 			return '';
 		}
-		/* Spoor van pixels achter de cursor. */
-		var trail = [];
-		for (var ti = 0; ti < 18; ti++) {
-			var sq = document.createElement('i');
-			sq.className = 'm-trail';
-			sq.setAttribute('aria-hidden', 'true');
-			document.body.appendChild(sq);
-			trail.push(sq);
-		}
-		var tIdx = 0, lx = -99, ly = -99, G = 20;
 		window.addEventListener('pointermove', function (e) {
 			xTo(e.clientX);
 			yTo(e.clientY);
-			var gx = Math.round(e.clientX / G) * G, gy = Math.round(e.clientY / G) * G;
-			if ((gx !== lx || gy !== ly) && Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) > G * 1.5 && !c.classList.contains('is-label')) {
-				lx = gx; ly = gy;
-				var sqr = trail[tIdx++ % trail.length];
-				gsap.killTweensOf(sqr);
-				gsap.fromTo(sqr, { x: gx - G / 2, y: gy - G / 2, opacity: 0.55, scale: 1 }, { opacity: 0, scale: 0.4, duration: 0.7, ease: 'power2.out' });
-			}
 			c.classList.add('is-on');
 			var t = e.target && e.target.closest ? e.target : null;
 			if (!t) { return; }

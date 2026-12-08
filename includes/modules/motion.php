@@ -144,7 +144,6 @@ class Scrolla_Motion {
 			. '.m-cursor.is-label .m-cursor-label{opacity:1;transform:translate(-50%,-50%) scale(1)}'
 			. '.m-cursor.is-down .m-cursor-dot{transform:scale(.7) rotate(45deg)}'
 			. '.m-cursor.is-label.is-down .m-cursor-dot{transform:scale(7)}'
-			. '.m-trail{position:fixed;left:0;top:0;width:20px;height:20px;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:2147481999;opacity:0}'
 			. '.m-cursor.is-link .m-cursor-dot{transform:scale(3.6) rotate(90deg)}'
 			. '.m-cursor.is-btn .m-cursor-dot{transform:scale(0) rotate(90deg)}'
 			. '.m-marquee{overflow:hidden;white-space:nowrap}'
