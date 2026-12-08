@@ -186,7 +186,7 @@
 					var sep = m.indexOf(',') > -1 ? ',' : '.';
 					var dec = (m.split(/[.,]/)[1] || '').length;
 					var v = (parseFloat(m.replace(',', '.')) * o.p).toFixed(dec);
-					return dec ? v.replace('.', sep) : v;
+					return dec ? v.replace('.', sep) : (m.charAt(0) === '0' ? v.padStart(m.length, '0') : v);
 				});
 			};
 			render();
