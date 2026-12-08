@@ -185,7 +185,16 @@ class Scrolla_SEO {
 			if ( $img ) {
 				$service['image'] = $img;
 			}
-			$data['scrolla_service'] = $service;
+			$found = false;
+			foreach ( $data as $k => $e ) {
+				if ( is_array( $e ) && in_array( 'Service', (array) ( $e['@type'] ?? [] ), true ) ) {
+					$data[ $k ] = array_merge( $service, array_filter( $e ) );
+					$found      = true;
+				}
+			}
+			if ( ! $found ) {
+				$data['scrolla_service'] = $service;
+			}
 		}
 
 		// Case: CreativeWork met opdrachtgever en dienst.
