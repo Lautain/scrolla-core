@@ -14,6 +14,7 @@
  * Extra presets via CSS-klasse in Elementor:
  *   m-split, m-chars, m-scrub, m-up, m-stagger, m-clip, m-parallax, m-zoom, m-count, m-tilt, m-pixels,
  *   (m-hero: tekst en knoppen in de hero blijven zichtbaar en bewegen alleen, zodat LCP niet wacht op JS)
+ *   m-fan (foto's waaieren uit), m-logo (SVG-logo inline en geanimeerd), .pixel-grid automatisch
  *   m-spin, m-magnet, m-marquee (tekst of logo's die meelopen met de scrollsnelheid), m-steps (stappen met
  *   lijn die meeloopt), m-hero (forceer hero), m-none (nooit animeren).
  *   data-cursor="Tekst" op een element geeft de cursor een eigen label.
@@ -133,17 +134,18 @@ class Scrolla_Motion {
 			. '.m-roll{display:inline-grid;overflow:hidden;vertical-align:top}'
 			. '.m-roll>span{grid-area:1/1;transition:transform .6s var(--m-ease)}'
 			. '.m-roll-b{transform:translateY(110%)}'
-			. ':is(a,button,.e-loop-item,.m-roll-host):hover .m-roll-a{transform:translateY(-110%)}'
-			. ':is(a,button,.e-loop-item,.m-roll-host):hover .m-roll-b{transform:none}'
+			. ':is(a,button,.m-roll-host):hover .m-roll-a{transform:translateY(-110%)}'
+			. ':is(a,button,.m-roll-host):hover .m-roll-b{transform:none}'
 			. '.m-cursor{position:fixed;left:0;top:0;z-index:2147482000;pointer-events:none;opacity:0;transition:opacity .3s}'
 			. '.m-cursor.is-on{opacity:1}'
-			. '.m-cursor-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;mix-blend-mode:difference;transition:transform .5s var(--m-ease),background-color .3s}'
-			. '.m-cursor.is-link .m-cursor-dot{transform:scale(3.6)}'
+			. '.m-cursor-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:0;background:#fff;mix-blend-mode:difference;transition:transform .5s var(--m-ease),background-color .3s}'
 			. '.m-cursor.is-label .m-cursor-dot{transform:scale(8);mix-blend-mode:normal;background:var(--e-global-color-nzklich,#eee)}'
 			. '.m-cursor-label{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(.4);opacity:0;font:500 12px/1 var(--e-global-typography-nzklabl-font-family,inherit),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--e-global-color-secondary,#111);white-space:nowrap;transition:transform .5s var(--m-ease),opacity .3s}'
 			. '.m-cursor.is-label .m-cursor-label{opacity:1;transform:translate(-50%,-50%) scale(1)}'
-			. '.m-cursor.is-down .m-cursor-dot{transform:scale(.7)}'
+			. '.m-cursor.is-down .m-cursor-dot{transform:scale(.7) rotate(45deg)}'
 			. '.m-cursor.is-label.is-down .m-cursor-dot{transform:scale(7)}'
+			. '.m-trail{position:fixed;left:0;top:0;width:20px;height:20px;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:2147481999;opacity:0}'
+			. '.m-cursor.is-link .m-cursor-dot{transform:scale(3.6) rotate(90deg)}'
 			. '.m-marquee{overflow:hidden;white-space:nowrap}'
 			. '.m-mq-track{display:inline-flex;flex-wrap:nowrap;will-change:transform}'
 			. '.m-steps{position:relative}.m-steps-line{position:absolute;left:0;right:0;top:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;opacity:.45;pointer-events:none}'
