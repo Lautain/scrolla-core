@@ -71,6 +71,17 @@ class Scrolla_Bouwen {
 			return new WP_Error( 'geen_elementor', 'Elementor is niet actief.', [ 'status' => 400 ] );
 		}
 		$p     = $r->get_json_params();
+		// Bijwerken zonder titel, type of status: bestaande waarden houden (anders wordt een template een pagina "Zonder titel").
+		$oud = ! empty( $p['id'] ) ? get_post( (int) $p['id'] ) : null;
+		if ( $oud ) {
+			$p['title']  = $p['title'] ?? $oud->post_title;
+			$p['status'] = $p['status'] ?? $oud->post_status;
+			if ( empty( $p['type'] ) || 'keep' === $p['type'] ) {
+				$p['type'] = 'elementor_library' === $oud->post_type
+					? ( get_post_meta( $oud->ID, '_elementor_template_type', true ) ?: 'section' )
+					: ( 'post' === $oud->post_type ? 'post' : 'page' );
+			}
+		}
 		$type  = sanitize_key( $p['type'] ?? 'page' );
 		$data  = $p['data'] ?? [];
 		if ( ! is_array( $data ) ) {
@@ -82,7 +93,7 @@ class Scrolla_Bouwen {
 		$bestaand = ! empty( $p['id'] ) ? get_post( (int) $p['id'] ) : null;
 		if ( ! empty( $p['post_type'] ) && post_type_exists( sanitize_key( $p['post_type'] ) ) ) {
 			$post_type = sanitize_key( $p['post_type'] );
-		} elseif ( $bestaand && 'elementor_library' !== $bestaand->post_type ) {
+		} elseif ( $bestaand ) {
 			$post_type = $bestaand->post_type;
 		}
 		if ( 'elementor_library' !== $post_type ) {
