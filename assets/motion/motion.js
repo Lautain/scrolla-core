@@ -203,7 +203,7 @@
 	}
 
 	function curtain(el, media) {
-		gsap.set(el, { autoAlpha: 1 });
+		gsap.set(el, { visibility: 'visible' });
 		var tl = gsap.timeline({ scrollTrigger: trigger(el, 'top 85%') });
 		tl.fromTo(el, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.5, ease: IO, clearProps: 'clipPath' });
 		if (media) {
@@ -214,7 +214,7 @@
 
 	function clip(el) {
 		var media = el.querySelector('img,video,iframe');
-		gsap.set(el, { autoAlpha: 1 });
+		gsap.set(el, { visibility: 'visible' });
 		var tl = gsap.timeline({ scrollTrigger: trigger(el, 'top 85%') });
 		tl.fromTo(el, { clipPath: 'inset(14% 10% 14% 10%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: IO, clearProps: 'clipPath' });
 		if (media) {
@@ -396,7 +396,8 @@
 			return;
 		}
 		var r = w.getBoundingClientRect();
-		if (r.width < 220 || r.height < 160) {
+		var cs = getComputedStyle(w);
+		if (r.width < 220 || r.height < 160 || cs.opacity === '0' || cs.position === 'absolute' || cs.position === 'fixed') {
 			return;
 		}
 		w.classList.add('m-img');
