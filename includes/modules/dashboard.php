@@ -93,6 +93,7 @@ class Scrolla_Dashboard {
 				'sub'   => ( $type ? $type->labels->singular_name : '' ) . ( 'publish' !== $p->post_status ? ' · ' . strtolower( (string) get_post_status_object( $p->post_status )->label ) : '' ),
 				'tijd'  => human_time_diff( strtotime( $p->post_modified_gmt . ' UTC' ) ) . ' geleden',
 				'url'   => (string) get_edit_post_link( $p->ID, 'raw' ),
+				'thumb' => (string) get_the_post_thumbnail_url( $p, 'thumbnail' ),
 			];
 			if ( count( $items ) >= $aantal ) {
 				break;
@@ -105,6 +106,13 @@ class Scrolla_Dashboard {
 	public static function telling( string $type ): array {
 		$c = wp_count_posts( $type );
 		return [ 'online' => (int) ( $c->publish ?? 0 ), 'concept' => (int) ( $c->draft ?? 0 ) ];
+	}
+
+	/** Dashicon van een berichttype (alleen dashicons-klassen, anders een standaardicoon). */
+	private static function icoon( string $type ): string {
+		$o = get_post_type_object( $type );
+		$i = $o ? (string) $o->menu_icon : '';
+		return 0 === strpos( $i, 'dashicons-' ) ? $i : 'dashicons-admin-post';
 	}
 
 	private static function in_menu( string $slug ): bool {
@@ -129,6 +137,11 @@ class Scrolla_Dashboard {
 				'tekst'   => 'Hier pas je de website aan: teksten, afbeeldingen, contactgegevens en het menu.',
 				'knoppen' => [ [ 'tekst' => 'Bekijk website', 'url' => home_url( '/' ), 'extern' => true ] ],
 			],
+			'status'  => [
+				[ 'label' => 'Website', 'waarde' => (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'ok' => true ],
+				[ 'label' => 'Vindbaar in Google', 'waarde' => get_option( 'blog_public' ) ? 'Ja' : 'Nee, staat uit', 'ok' => (bool) get_option( 'blog_public' ) ],
+				[ 'label' => 'Onderhoudspagina', 'waarde' => get_option( 'scrolla_onderhoud' ) ? 'Aan, bezoekers zien de site niet' : 'Uit', 'ok' => ! get_option( 'scrolla_onderhoud' ) ],
+			],
 			'tegels'  => [],
 			'blokken' => [],
 			'snel'    => [],
@@ -144,6 +157,8 @@ class Scrolla_Dashboard {
 				'label' => 'Berichten via formulieren',
 				'sub'   => $inz['nieuw'] ? $inz['nieuw'] . ' ongelezen' : 'In de laatste 30 dagen',
 				'url'   => admin_url( 'admin.php?page=e-form-submissions' ),
+				'icoon' => 'dashicons-email-alt',
+				'accent' => (bool) $inz['nieuw'],
 			];
 			$d['blokken'][] = [
 				'titel' => 'Laatste berichten',
@@ -162,33 +177,34 @@ class Scrolla_Dashboard {
 				'label' => ( $t['meervoud'] ?? $pt ) . ' online',
 				'sub'   => $n['concept'] ? $n['concept'] . ' in concept' : 'Bekijken en bewerken',
 				'url'   => admin_url( 'edit.php?post_type=' . $pt ),
+				'icoon' => self::icoon( $pt ),
 			];
 		}
 		if ( class_exists( 'WooCommerce' ) && self::in_menu( 'admin.php?page=wc-orders' ) ) {
 			$d['tegels'][] = [ 'getal' => count( wc_get_orders( [ 'status' => [ 'processing' ], 'limit' => -1, 'return' => 'ids' ] ) ), 'label' => 'Bestellingen te verwerken', 'sub' => 'Status "In behandeling"', 'url' => admin_url( 'admin.php?page=wc-orders&status=wc-processing' ) ];
 		}
 		$pag           = self::telling( 'page' );
-		$d['tegels'][] = [ 'getal' => $pag['online'], 'label' => 'Pagina\'s online', 'sub' => $pag['concept'] ? $pag['concept'] . ' in concept' : 'Teksten en afbeeldingen', 'url' => admin_url( 'edit.php?post_type=page' ) ];
+		$d['tegels'][] = [ 'getal' => $pag['online'], 'label' => 'Pagina\'s online', 'sub' => $pag['concept'] ? $pag['concept'] . ' in concept' : 'Teksten en afbeeldingen', 'url' => admin_url( 'edit.php?post_type=page' ), 'icoon' => 'dashicons-admin-page' ];
 
 		$d['blokken'][] = [ 'titel' => 'Laatst bewerkt', 'items' => self::recent(), 'leeg' => 'Nog niets bewerkt.' ];
 
 		$snel = [];
 		foreach ( $types as $pt => $t ) {
-			$snel[] = [ 'tekst' => $t['meervoud'] ?? $pt, 'url' => 'edit.php?post_type=' . $pt ];
+			$snel[] = [ 'tekst' => $t['meervoud'] ?? $pt, 'url' => 'edit.php?post_type=' . $pt, 'nieuw' => 'post-new.php?post_type=' . $pt ];
 		}
 		if ( class_exists( 'WooCommerce' ) ) {
 			$snel[] = [ 'tekst' => 'Producten', 'url' => 'edit.php?post_type=product' ];
 		}
 		$snel = array_merge( $snel, [
-			[ 'tekst' => 'Pagina\'s', 'url' => 'edit.php?post_type=page' ],
-			[ 'tekst' => 'Berichten', 'url' => 'edit.php' ],
+			[ 'tekst' => 'Pagina\'s', 'url' => 'edit.php?post_type=page', 'nieuw' => 'post-new.php?post_type=page' ],
+			[ 'tekst' => 'Berichten', 'url' => 'edit.php', 'nieuw' => 'post-new.php' ],
 			[ 'tekst' => 'Algemeen (adres, telefoon, mail)', 'url' => 'admin.php?page=scrolla-algemeen' ],
 			[ 'tekst' => 'Media', 'url' => 'upload.php' ],
 			[ 'tekst' => 'Menu', 'url' => 'nav-menus.php' ],
 		] );
 		foreach ( $snel as $s ) {
 			if ( self::in_menu( $s['url'] ) ) {
-				$d['snel'][] = [ 'tekst' => $s['tekst'], 'url' => admin_url( $s['url'] ) ];
+				$d['snel'][] = [ 'tekst' => $s['tekst'], 'url' => admin_url( $s['url'] ), 'nieuw' => ! empty( $s['nieuw'] ) ? admin_url( $s['nieuw'] ) : '' ];
 			}
 		}
 		return $d;
@@ -205,7 +221,7 @@ class Scrolla_Dashboard {
 		$h = (array) ( $d['hero'] ?? [] );
 		echo '<div class="sc-dash sc-keep">';
 
-		echo '<section class="sc-dash__hero">';
+		echo '<section class="sc-dash__hero"><div class="sc-dash__intro">';
 		if ( ! empty( $h['label'] ) ) {
 			echo '<p class="sc-dash__label">' . esc_html( $h['label'] ) . '</p>';
 		}
@@ -220,14 +236,24 @@ class Scrolla_Dashboard {
 			}
 			echo '</div>';
 		}
+		echo '</div>';
+		if ( ! empty( $d['status'] ) ) {
+			echo '<dl class="sc-dash__status">';
+			foreach ( (array) $d['status'] as $st ) {
+				printf( '<div class="%s"><dt>%s</dt><dd>%s</dd></div>', empty( $st['ok'] ) ? 'is-let-op' : 'is-ok', esc_html( (string) ( $st['label'] ?? '' ) ), esc_html( (string) ( $st['waarde'] ?? '' ) ) );
+			}
+			echo '</dl>';
+		}
 		echo '</section>';
 
 		if ( ! empty( $d['tegels'] ) ) {
 			echo '<div class="sc-dash__tegels">';
 			foreach ( (array) $d['tegels'] as $t ) {
 				printf(
-					'<a class="sc-dash__tegel" href="%s"><span class="sc-dash__getal">%s</span><span class="sc-dash__naam">%s</span><span class="sc-dash__sub">%s</span></a>',
+					'<a class="sc-dash__tegel%s" href="%s"><span class="sc-dash__icoon dashicons %s" aria-hidden="true"></span><span class="sc-dash__getal">%s</span><span class="sc-dash__naam">%s</span><span class="sc-dash__sub">%s</span><span class="sc-dash__pijl" aria-hidden="true">&rarr;</span></a>',
+					! empty( $t['accent'] ) ? ' is-accent' : '',
 					esc_url( $t['url'] ?? '#' ),
+					esc_attr( (string) ( $t['icoon'] ?? 'dashicons-admin-post' ) ),
 					esc_html( (string) ( $t['getal'] ?? '' ) ),
 					esc_html( (string) ( $t['label'] ?? '' ) ),
 					esc_html( (string) ( $t['sub'] ?? '' ) )
@@ -245,7 +271,8 @@ class Scrolla_Dashboard {
 				echo '<ul class="sc-dash__lijst">';
 				foreach ( (array) $b['items'] as $it ) {
 					printf(
-						'<li><a href="%s"><strong>%s</strong>%s<span class="sc-dash__fragment">%s</span></a><time>%s</time></li>',
+						'<li>%s<a href="%s"><strong>%s</strong>%s<span class="sc-dash__fragment">%s</span></a><time>%s</time></li>',
+						! empty( $it['thumb'] ) ? '<img class="sc-dash__thumb" src="' . esc_url( $it['thumb'] ) . '" alt="" loading="lazy" width="44" height="44">' : ( array_key_exists( 'thumb', $it ) ? '<span class="sc-dash__thumb" aria-hidden="true"></span>' : '' ),
 						esc_url( $it['url'] ?? '#' ),
 						esc_html( (string) ( $it['titel'] ?? '' ) ),
 						! empty( $it['nieuw'] ) ? '<span class="sc-dash__nieuw">Nieuw</span>' : '',
@@ -265,7 +292,7 @@ class Scrolla_Dashboard {
 			if ( ! empty( $d['snel'] ) ) {
 				echo '<h2 class="sc-dash__kop">Snel naar</h2><ul class="sc-dash__snel">';
 				foreach ( (array) $d['snel'] as $s ) {
-					printf( '<li><a href="%s">%s</a></li>', esc_url( $s['url'] ), esc_html( $s['tekst'] ) );
+					printf( '<li><a href="%s">%s</a>%s</li>', esc_url( $s['url'] ), esc_html( $s['tekst'] ), ! empty( $s['nieuw'] ) ? '<a class="sc-dash__plus" href="' . esc_url( $s['nieuw'] ) . '" aria-label="' . esc_attr( 'Nieuw toevoegen bij ' . $s['tekst'] ) . '">+ Nieuw</a>' : '' );
 				}
 				echo '</ul>';
 			}
@@ -298,7 +325,15 @@ class Scrolla_Dashboard {
 		.sc-dash *{box-sizing:border-box}
 		.sc-dash a,.sc-dash a:hover{text-decoration:none}
 		.sc-dash p{padding:0}
-		.sc-dash__hero{background:' . $c['menu'] . ';color:' . $c['op_menu'] . ';padding:40px 44px 44px;border-radius:' . $c['radius'] . '}
+		.sc-dash__hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:32px 48px;align-items:end;background:' . $c['menu'] . ';color:' . $c['op_menu'] . ';padding:40px 44px 44px;border-radius:' . $c['radius'] . '}
+		.sc-dash__status{margin:0;display:flex;flex-direction:column}
+		.sc-dash__status div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid ' . ( '#ffffff' === $c['op_menu'] ? 'rgba(255,255,255,.18)' : 'rgba(29,29,31,.16)' ) . ';font-size:13px;line-height:1.4}
+		.sc-dash__status div:last-child{border-bottom:1px solid ' . ( '#ffffff' === $c['op_menu'] ? 'rgba(255,255,255,.18)' : 'rgba(29,29,31,.16)' ) . '}
+		.sc-dash__status dt{color:' . $hero_s . '}
+		.sc-dash__status dd{margin:0;font-weight:600;text-align:right;display:flex;align-items:center;gap:8px}
+		.sc-dash__status dd::before{content:"";flex:none;width:8px;height:8px;background:#4bb36b}
+		.sc-dash__status .is-let-op dd::before{background:#f0a020}
+		@media (max-width:1100px){.sc-dash__hero{grid-template-columns:1fr}}
 		.sc-dash .sc-dash__label{display:inline-block;margin:0 0 14px;padding:5px 10px;background:' . $c['actief'] . ';color:' . $c['op_actief'] . '!important;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;border-radius:' . $c['radius'] . '}
 		.sc-dash .sc-dash__titel{margin:0 0 10px;padding:0;color:' . $c['op_menu'] . '!important;font-family:' . $c['font_kop'] . ';font-size:32px;line-height:1.15;font-weight:600}
 		.sc-dash .sc-dash__tekst{margin:0 0 24px;max-width:560px;color:' . $hero_s . '!important;font-size:15px;line-height:1.55}
@@ -306,13 +341,31 @@ class Scrolla_Dashboard {
 		.sc-dash .sc-dash__knop{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;background:' . $c['actief'] . ';color:' . $c['op_actief'] . '!important;font-size:14px;font-weight:600;border-radius:' . $c['radius'] . ';transition:background .2s ease,color .2s ease}
 		.sc-dash .sc-dash__knop:hover{background:' . $c['accent'] . ';color:' . Scrolla_Huisstijl::contrast( $c['accent'] ) . '!important}
 		.sc-dash .sc-dash__knop--licht{background:#fff;color:' . $c['tekst'] . '!important}
-		.sc-dash__tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:16px 0}
+		.sc-dash__tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:16px 0}
+		.sc-dash .sc-dash__tegel{position:relative}
+		.sc-dash__icoon{position:absolute;top:20px;right:20px;width:20px;height:20px;font-size:20px;color:' . $gedempt . ';transition:opacity .2s ease}
+		.sc-dash__pijl{position:absolute;top:18px;right:20px;font-size:18px;line-height:1;opacity:0;transform:translateX(-6px);transition:opacity .2s ease,transform .3s ease}
+		.sc-dash__tegel:hover .sc-dash__icoon,.sc-dash__tegel:focus-visible .sc-dash__icoon{opacity:0}
+		.sc-dash__tegel:hover .sc-dash__pijl,.sc-dash__tegel:focus-visible .sc-dash__pijl{opacity:1;transform:none}
+		.sc-dash .sc-dash__tegel.is-accent{border-color:' . $c['actief'] . ';box-shadow:inset 0 3px 0 ' . $c['actief'] . '}
 		.sc-dash .sc-dash__tegel{display:flex;flex-direction:column;gap:4px;padding:22px 24px;background:#fff;border:1px solid ' . $c['rand'] . ';border-radius:' . $c['radius'] . ';color:' . $c['tekst'] . '!important;transition:background .2s ease,border-color .2s ease}
 		.sc-dash .sc-dash__tegel:hover{background:' . $c['zacht'] . ';border-color:' . $c['zacht'] . '}
 		.sc-dash__getal{font-family:' . $c['font_kop'] . ';font-size:34px;line-height:1;font-weight:600}
 		.sc-dash__naam{margin-top:6px;font-size:15px;font-weight:600}
 		.sc-dash__sub{font-size:13px;color:' . $gedempt . '}
-		.sc-dash__kolommen{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start}
+		.sc-dash__kolommen{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:stretch}
+		.sc-dash__blok{display:flex;flex-direction:column}
+		.sc-dash__blok .sc-dash__hulp{margin-top:auto}
+		.sc-dash__lijst li{align-items:center!important}
+		.sc-dash__lijst li>a{flex:1}
+		.sc-dash__thumb{flex:none;width:44px;height:44px;object-fit:cover;background:' . $c['achter'] . ';border-radius:' . $c['radius'] . '}
+		.sc-dash__snel li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+		.sc-dash__snel li>a:first-child{flex:1}
+		.sc-dash .sc-dash__plus{flex:none;padding:4px 10px;font-size:12px;font-weight:600;color:' . $c['tekst'] . ';border:1px solid ' . $c['rand'] . ';border-radius:' . $c['radius'] . ';opacity:0;transition:opacity .2s ease,background .2s ease,color .2s ease}
+		.sc-dash__snel li:hover .sc-dash__plus,.sc-dash .sc-dash__plus:focus-visible{opacity:1}
+		.sc-dash .sc-dash__plus:hover{background:' . $c['actief'] . ';border-color:' . $c['actief'] . ';color:' . $c['op_actief'] . '}
+		@media (hover:none){.sc-dash .sc-dash__plus{opacity:1}}
+		.sc-dash .sc-dash__leeg{padding:18px;background:' . $c['zacht'] . ';border-radius:' . $c['radius'] . ';line-height:1.55}
 		.sc-dash__blok{background:#fff;border:1px solid ' . $c['rand'] . ';border-radius:' . $c['radius'] . ';padding:24px}
 		.sc-dash .sc-dash__kop{margin:0 0 14px;padding:0;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:' . $gedempt . '}
 		.sc-dash__lijst,.sc-dash__snel{margin:0;padding:0;list-style:none}
