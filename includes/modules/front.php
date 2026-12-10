@@ -32,6 +32,8 @@ class Scrolla_Front {
 		}
 		add_filter( 'elementor/widget/render_content', [ $this, 'linknaam' ], 30, 2 );
 		add_action( 'elementor/frontend/after_enqueue_scripts', [ $this, 'config_vangnet' ], 99 );
+		add_filter( 'elementor/widget/render_content', [ $this, 'formulier_vlag' ], 10, 2 );
+		add_action( 'wp_footer', [ $this, 'formulier_script' ], 6 );
 		add_filter( 'wp_get_attachment_image_attributes', [ $this, 'sizes' ], 20 );
 		add_shortcode( 'scrolla_leestijd', [ $this, 'leestijd' ] );
 		if ( ! shortcode_exists( 'post-read-time' ) ) {
@@ -112,6 +114,43 @@ class Scrolla_Front {
 	 */
 	public function config_vangnet(): void {
 		wp_add_inline_script( 'elementor-frontend', 'window.elementorFrontendConfig&&elementorFrontendConfig.settings&&!elementorFrontendConfig.settings.page&&(elementorFrontendConfig.settings.page={});', 'before' );
+	}
+
+	private $formulier = false;
+
+	public function formulier_vlag( $content, $widget ) {
+		if ( 'form' === $widget->get_name() ) {
+			$this->formulier = true;
+		}
+		return $content;
+	}
+
+	/**
+	 * Formulieren: velden direct controleren (e-mail, telefoon, verplicht) en per veld sc-ok / sc-fout zetten voor de vormgeving.
+	 */
+	public function formulier_script(): void {
+		if ( ! $this->formulier ) {
+			return;
+		}
+		echo '<script>' . <<<'JS'
+(function(){var d=document;function hint(f){return((f.name||'')+' '+(f.id||'')+' '+(f.placeholder||'')).toLowerCase()}
+function check(f){var v=(f.value||'').trim();if(f.tagName==='SELECT'){var o=f.options[0];var ph=o&&/^(kies|selecteer|maak|-)/i.test(o.text.trim());return ph?f.selectedIndex>0:v!==''}
+if(!v){return null}var mail=/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v);var tel=/^[\d\s()+\-.]+$/.test(v)&&v.replace(/\D/g,'').length>=8;var h=hint(f);
+if(f.type==='email'){return mail?true:'Vul een geldig e-mailadres in.'}if(f.type==='tel'){return tel?true:'Vul een geldig telefoonnummer in.'}
+var m=/mail/.test(h),t=/tel|bel|mobiel|phone/.test(h);if(m&&t){return(mail||tel)?true:'Vul een geldig telefoonnummer of e-mailadres in.'}if(m){return mail?true:'Vul een geldig e-mailadres in.'}if(t){return tel?true:'Vul een geldig telefoonnummer in.'}
+if(f.tagName==='TEXTAREA'){return v.length>=10?true:'Vertel iets meer (minimaal 10 tekens).'}return v.length>=2?true:'Vul dit veld in.'}
+function zet(f,toon){var g=f.closest('.elementor-field-group');if(!g){return true}var r=check(f);var req=f.required||g.classList.contains('elementor-field-required');var fout=(r!==true&&r!==null&&r!==false)||(r===false&&req)||(r===null&&req);
+g.classList.toggle('sc-ok',r===true);if(toon||r===true){g.classList.toggle('sc-fout',toon&&fout)}
+f.setCustomValidity(typeof r==='string'?r:'');f.setAttribute('aria-invalid',g.classList.contains('sc-fout')?'true':'false');return!fout}
+function velden(form){return[].slice.call(form.querySelectorAll('.elementor-field-group input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),.elementor-field-group select,.elementor-field-group textarea'))}
+d.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('.elementor-form')){zet(e.target,false)}});
+d.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('.elementor-form')){zet(e.target,e.target.tagName==='SELECT')}});
+d.addEventListener('focusout',function(e){if(e.target.closest&&e.target.closest('.elementor-form .elementor-field-group')&&e.target.value!==undefined){zet(e.target,true)}});
+d.addEventListener('submit',function(e){var form=e.target;if(!form.classList||!form.classList.contains('elementor-form')){return}var eerste=null;velden(form).forEach(function(f){if(!zet(f,true)&&!eerste){eerste=f}});if(eerste){e.preventDefault();e.stopImmediatePropagation();eerste.focus();if(eerste.reportValidity){eerste.reportValidity()}}},true);
+d.addEventListener('submit_success',function(e){[].slice.call(d.querySelectorAll('.elementor-form .sc-ok')).forEach(function(g){g.classList.remove('sc-ok')})});
+})();
+JS
+		. '</script>';
 	}
 
 	private $main = false;
