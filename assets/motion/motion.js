@@ -97,7 +97,7 @@
 	function up(el, opts) {
 		opts = opts || {};
 		if (inHero(el)) {
-			gsap.from(el, { y: opts.y || 30, duration: 1.2, delay: opts.delay || 0, ease: EASE, clearProps: 'transform' });
+			gsap.from(el, { y: Math.min(opts.y || 14, 14), duration: 1.1, delay: opts.delay || 0, ease: EASE, clearProps: 'transform' });
 			return;
 		}
 		gsap.fromTo(el, { autoAlpha: 0, y: opts.y || 48 }, {
@@ -596,7 +596,7 @@
 			}
 			c.classList.toggle('is-label', !!l);
 			c.classList.toggle('is-link', !l && !!t.closest('a, button, summary, label, select, input, textarea, [role="button"], .elementor-swiper-button'));
-			c.classList.toggle('is-btn', !l && !!t.closest('.elementor-button, .m-magnet, .m-play-close, .elementor-swiper-button'));
+			c.classList.toggle('is-btn', !l && !!t.closest('.elementor-button, .m-magnet, .m-play-close, .elementor-swiper-button, .dialog-close-button, .m-nocursor'));
 		}, { passive: true });
 		document.addEventListener('pointerdown', function () { c.classList.add('is-down'); });
 		document.addEventListener('pointerup', function () { c.classList.remove('is-down'); });
@@ -688,7 +688,7 @@
 		ST.batch(items, {
 			start: 'top 92%', once: true,
 			onEnter: function (b) {
-				gsap.fromTo(b, { clipPath: 'inset(0% 100% 0% 0%)', x: -20 }, { clipPath: 'inset(0% 0% 0% 0%)', x: 0, duration: 1.3, ease: IO, stagger: 0.09, clearProps: 'clipPath,transform' });
+				gsap.fromTo(b, { clipPath: 'inset(0% 100% 0% 0%)', x: -20 }, { clipPath: 'inset(0% 0% 0% 0%)', x: 0, duration: 0.8, ease: IO, stagger: 0.06, clearProps: 'clipPath,transform' });
 			}
 		});
 	}
@@ -845,6 +845,13 @@
 				return;
 			}
 			var src = media.getAttribute('src') || '';
+			/* Direct afspelen bij openen (de klik is de toestemming van de bezoeker). */
+			if (/vimeo\.com|youtube|youtu\.be/.test(src) && !/[?&]autoplay=1/.test(src)) {
+				media.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
+				src = src.replace(/([?&])autoplay=0/, '$1autoplay=1');
+				if (!/[?&]autoplay=1/.test(src)) { src += (src.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1'; }
+				media.setAttribute('src', src);
+			}
 			var vm = src.match(/player\.vimeo\.com\/video\/(\d+)/);
 			if (vm) {
 				var hash = (src.match(/[?&]h=([a-z0-9]+)/i) || [])[1];
