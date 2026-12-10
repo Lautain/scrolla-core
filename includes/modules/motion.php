@@ -111,12 +111,16 @@ class Scrolla_Motion {
 	}
 
 	private function css( array $s ): string {
+		/* Eerste sectie van de pagina (zonder eigen m-hero): niet verbergen tot het script er is, maar met CSS in beeld laten komen. Scheelt seconden LCP. */
+		$doc  = ':is([data-elementor-type^="wp-"],[data-elementor-type^="single"],[data-elementor-type="archive"],[data-elementor-type="search-results"],[data-elementor-type="error-404"])';
+		$t1   = $doc . '>.elementor-element:first-child:not(.m-hero):not(:has(.m-hero))';
+		$t2   = $doc . '>.elementor-element:first-child:not(.m-hero):not(:has(.m-hero))+.elementor-element';
 		$hide = [
 			'.m-on .m-up', '.m-on .m-split', '.m-on .m-chars', '.m-on .m-clip', '.m-on .m-stagger>*',
 			'.m-on .m-stagger .e-loop-item:not(.swiper-slide)', '.m-on .m-tilt>*', '.m-on .m-pixels>*', '.m-on .m-steps>*',
-			'.m-on.m-auto .elementor-widget-heading:not(.m-none):not(.e-loop-item *) :is(h1,h2).elementor-heading-title',
-			'.m-on.m-auto .elementor-widget-button:not(.m-none):not(.e-loop-item *):not(.m-hero *)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none):not(.e-loop-item *):not(.m-hero *)',
-			'.m-on.m-auto .elementor-widget-loop-grid:not(.m-none) .e-loop-item',
+			'.m-on.m-auto .elementor-widget-heading:not(.m-none):not(.e-loop-item *):not(' . $t1 . ' *) :is(h1,h2).elementor-heading-title',
+			'.m-on.m-auto .elementor-widget-button:not(.m-none):not(.e-loop-item *):not(.m-hero *):not(' . $t1 . ' *)', '.m-on.m-auto .elementor-widget-text-editor:not(.m-none):not(.e-loop-item *):not(.m-hero *):not(' . $t1 . ' *)',
+			'.m-on.m-auto .elementor-widget-loop-grid:not(.m-none):not(' . $t1 . ' *):not(' . $t2 . ' *) .e-loop-item',
 			'.m-on.m-auto .e-n-accordion-item',
 			'.m-on.m-auto .elementor-location-header .e-con>.elementor-element',
 			'.m-cwait .swiper-slide',
@@ -124,6 +128,11 @@ class Scrolla_Motion {
 		$veil = $s['kleur'] ? $s['kleur'] : 'var(--e-global-color-secondary,#111)';
 		$logo = self::logo();
 		return implode( ',', $hide ) . '{visibility:hidden}'
+			. '@keyframes m-top{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}'
+			. '.m-on.m-auto ' . $t1 . ' :is(.elementor-widget-heading,.elementor-widget-text-editor,.elementor-widget-button,.elementor-widget-image,.elementor-widget-form,.e-loop-item):not(.m-none):not(.e-loop-item *),.m-on.m-auto ' . $t2 . ' .elementor-widget-loop-grid:not(.m-none) .e-loop-item{animation:m-top .9s var(--m-ease) both}'
+			. '.m-on.m-auto ' . $t1 . ' .elementor-element:nth-child(2):not(.e-con),.m-on.m-auto ' . $t2 . ' .e-loop-item:nth-child(2){animation-delay:.07s}'
+			. '.m-on.m-auto ' . $t1 . ' .elementor-element:nth-child(3):not(.e-con),.m-on.m-auto ' . $t2 . ' .e-loop-item:nth-child(3){animation-delay:.14s}'
+			. '.m-on.m-auto ' . $t1 . ' .elementor-element:nth-child(n+4):not(.e-con),.m-on.m-auto ' . $t2 . ' .e-loop-item:nth-child(n+4){animation-delay:.21s}'
 			. ':root{--m-ease:cubic-bezier(.16,1,.3,1);--m-io:cubic-bezier(.76,0,.24,1)}'
 			. '.m-line-mask{padding-bottom:.12em;margin-bottom:-.12em}'
 			. '.m-clip,.m-parallax,.m-img{overflow:hidden}'

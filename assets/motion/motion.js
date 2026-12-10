@@ -63,6 +63,20 @@
 	})();
 	var INTRO = entering ? 0.55 : 0.1;
 
+	/* Eerste scherm zonder eigen hero (m-hero): komt met CSS in beeld, zodat tekst en beeld niet op het script wachten (LCP). */
+	var topSec = (function () {
+		var doc = document.querySelector('[data-elementor-type^="wp-"],[data-elementor-type^="single"],[data-elementor-type="archive"],[data-elementor-type="search-results"],[data-elementor-type="error-404"]');
+		var f = doc ? doc.firstElementChild : null;
+		if (!f || !f.classList.contains('elementor-element') || f.classList.contains('m-hero') || f.querySelector('.m-hero')) {
+			return null;
+		}
+		return f;
+	})();
+	var topSec2 = topSec ? topSec.nextElementSibling : null;
+	function inTop(el, two) {
+		return !!topSec && (topSec.contains(el) || (!!two && !!topSec2 && topSec2.contains(el)));
+	}
+
 	function inHero(el) {
 		return hero && hero.contains(el);
 	}
@@ -776,11 +790,17 @@
 			if (claimed.has(w) || !claim(t)) {
 				return;
 			}
+			if (inTop(t)) {
+				return;
+			}
 			var dl = delayFor(w);
 			q(t, function () { lines(t, false, dl); });
 		});
 		all('.elementor-widget-text-editor', root).forEach(function (w) {
 			if (w.closest('.elementor-location-header, .e-loop-item') || !claim(w)) {
+				return;
+			}
+			if (inTop(w)) {
 				return;
 			}
 			var dp = delayFor(w);
@@ -790,11 +810,14 @@
 			if (w.closest('.elementor-location-header, .e-loop-item') || !claim(w)) {
 				return;
 			}
+			if (inTop(w)) {
+				return;
+			}
 			var du = delayFor(w);
 			q(w, function () { up(w, { delay: du, y: 30 }); });
 		});
 		all('.elementor-widget-loop-grid', root).forEach(function (g) {
-			if (g.closest(SKIP)) {
+			if (g.closest(SKIP) || inTop(g, true)) {
 				return;
 			}
 			q(g, function () { stagger(all('.e-loop-item', g)); });
@@ -808,6 +831,9 @@
 		all(CONTENT, root).forEach(function (doc) {
 			all('.elementor-widget-image', doc).forEach(function (w) {
 				if (w.closest(SKIP + ', .e-loop-item, .swiper, .nzk-bg, .nzk-card, .nzk-vert, .elementor-location-header, .elementor-location-footer') || !claim(w)) {
+					return;
+				}
+				if (inTop(w)) {
 					return;
 				}
 				q(w, function () { image(w); });
