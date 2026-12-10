@@ -598,6 +598,7 @@
 			c.classList.toggle('is-link', !l && !!t.closest('a, button, summary, label, select, input, textarea, [role="button"], .elementor-swiper-button'));
 			c.classList.toggle('is-btn', !l && !!t.closest('.elementor-button, .m-magnet, .m-play-close, .elementor-swiper-button, .dialog-close-button, .m-nocursor'));
 		}, { passive: true });
+		document.addEventListener('pointerover', function (e) { if (e.target && e.target.tagName === 'IFRAME') { c.classList.remove('is-on'); } }, { passive: true });
 		document.addEventListener('pointerdown', function () { c.classList.add('is-down'); });
 		document.addEventListener('pointerup', function () { c.classList.remove('is-down'); });
 		document.addEventListener('pointerleave', function () { c.classList.remove('is-on'); });
@@ -838,6 +839,9 @@
 			var media = wrap.querySelector('iframe, video');
 			if (!media) { return; }
 			seen.add(wrap);
+			/* De muis staat nu boven de speler (iframe): de eigen cursor krijgt daar geen bewegingen meer door, dus uit. */
+			var cur = document.querySelector('.m-cursor');
+			if (cur) { cur.classList.remove('is-on', 'is-label', 'is-link'); }
 			setTimeout(function () { wrap.classList.add('m-ar-ok'); }, 1500);
 			if (media.tagName === 'VIDEO') {
 				if (media.videoWidth) { apply(wrap, media.videoWidth, media.videoHeight); return; }
@@ -849,7 +853,11 @@
 			if (/vimeo\.com|youtube|youtu\.be/.test(src) && !/[?&]autoplay=1/.test(src)) {
 				media.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
 				src = src.replace(/([?&])autoplay=0/, '$1autoplay=1');
-				if (!/[?&]autoplay=1/.test(src)) { src += (src.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1'; }
+				if (!/[?&]autoplay=1/.test(src)) {
+					var hash = src.indexOf('#') > -1 ? src.slice(src.indexOf('#')) : '';
+					var base = hash ? src.slice(0, src.indexOf('#')) : src;
+					src = base + (base.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1' + hash;
+				}
 				media.setAttribute('src', src);
 			}
 			var vm = src.match(/player\.vimeo\.com\/video\/(\d+)/);
