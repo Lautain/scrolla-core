@@ -14,6 +14,7 @@
  * Extra presets via CSS-klasse in Elementor:
  *   m-split, m-chars, m-scrub, m-up, m-stagger, m-clip, m-parallax, m-zoom, m-count, m-tilt, m-pixels,
  *   (m-hero: tekst en knoppen in de hero blijven zichtbaar en bewegen alleen, zodat LCP niet wacht op JS)
+ *   m-play (video speelt in het kader van de sectie in plaats van in een lightbox)
  *   m-fan (foto's waaieren uit), m-logo (SVG-logo inline en geanimeerd), .pixel-grid automatisch
  *   m-spin, m-magnet, m-marquee (tekst of logo's die meelopen met de scrollsnelheid), m-steps (stappen met
  *   lijn die meeloopt), m-hero (forceer hero), m-none (nooit animeren).
@@ -137,6 +138,10 @@ class Scrolla_Motion {
 			. ':is(a,button,.m-roll-host):hover .m-roll-a{transform:translateY(-110%)}'
 			. ':is(a,button,.m-roll-host):hover .m-roll-b{transform:none}'
 			. '.m-js .m-logo:not(.m-logo-go) :is(img,svg){visibility:hidden}'
+			. '.m-play-stage{position:absolute;inset:0;z-index:20;background:#0b0b0e;container-type:size;display:flex;align-items:center;justify-content:center}'
+			. '.m-play-stage :is(iframe,video){display:block;border:0;width:min(100cqw,177.78cqh);aspect-ratio:16/9;height:auto;max-height:100%;background:#000}'
+			. '.m-play-close{position:absolute;top:20px;right:20px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:0;background:rgba(11,11,14,.55);color:#fff;font:400 24px/1 system-ui,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .5s var(--m-ease)}'
+			. '.m-play-close:hover,.m-play-close:focus-visible{background:#fff;color:#111;transform:rotate(90deg)}'
 			. '.elementor-lightbox.dialog-lightbox-widget{z-index:2147481000!important;background:rgba(18,17,22,.9)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}'
 			. '.m-lb .elementor-lightbox .elementor-video-wrapper{opacity:0;transform:scale(.94);transition:opacity .5s ease,transform .8s var(--m-ease);box-shadow:0 30px 80px rgba(0,0,0,.45)}'
 			. '.m-lb .elementor-lightbox .elementor-video-wrapper.m-ar-ok{opacity:1;transform:none}'

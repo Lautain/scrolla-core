@@ -594,7 +594,7 @@
 			}
 			c.classList.toggle('is-label', !!l);
 			c.classList.toggle('is-link', !l && !!t.closest('a, button, summary, label, select, input, textarea, [role="button"], .elementor-swiper-button'));
-			c.classList.toggle('is-btn', !l && !!t.closest('.elementor-button, .m-magnet, .elementor-swiper-button'));
+			c.classList.toggle('is-btn', !l && !!t.closest('.elementor-button, .m-magnet, .m-play-close, .elementor-swiper-button'));
 		}, { passive: true });
 		document.addEventListener('pointerdown', function () { c.classList.add('is-down'); });
 		document.addEventListener('pointerup', function () { c.classList.remove('is-down'); });
@@ -671,6 +671,8 @@
 		if (!inner) {
 			return;
 		}
+		/* Vaste elementen (zwevende knop, scrollbalk, label) uit het bewegende deel halen: een transform maakt van fixed anders "vast in de footer". */
+		all('.elementor-element', inner).filter(function (e) { return getComputedStyle(e).position === 'fixed'; }).forEach(function (e) { f.appendChild(e); });
 		gsap.fromTo(inner, { yPercent: -28 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: f, start: 'top bottom', end: 'bottom bottom', scrub: true } });
 	}
 
@@ -745,7 +747,7 @@
 				}
 			});
 		});
-		all('.m-magnet .elementor-button, a.m-magnet, .m-magnet > a', root).forEach(magnet);
+		all('.m-magnet .elementor-button, .m-magnet .elementor-icon, a.m-magnet, .m-magnet > a', root).forEach(magnet);
 		all('.elementor-button-text, .elementor-nav-menu--main .elementor-item, .m-roll-me', root).forEach(roll);
 		all('.e-loop-item > .e-con, .e-loop-item > .elementor-element, .nzk-review, .m-tilt3d', root).forEach(tilt3d);
 
@@ -858,7 +860,76 @@
 		new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
 	}
 
+	/* Video in het kader zelf afspelen (klasse m-play op de sectie met een lightbox-link): pixels en inhoud vervagen, video vult het kader. */
+	function inlineVideo(el) {
+		var a = el.querySelector('a[href*="elementor-action"][href*="lightbox"]');
+		var url = '', type = '';
+		if (!a) { return; }
+		try {
+			var j = JSON.parse(atob((decodeURIComponent(a.getAttribute('href')).match(/settings=([^&]+)/) || [])[1]));
+			url = j.url || '';
+			type = j.videoType || '';
+		} catch (e) {}
+		if (!url) { return; }
+		a.setAttribute('role', 'button');
+		a.setAttribute('aria-label', 'Video afspelen');
+		var box = el.querySelector(':scope > .e-con-inner') || el;
+		var stage = null;
+		function parts() { return Array.prototype.slice.call(box.children).filter(function (c) { return c !== stage; }); }
+		function close() {
+			if (!stage) { return; }
+			var st = stage;
+			stage = null;
+			gsap.to(st, { autoAlpha: 0, duration: 0.4, onComplete: function () { st.remove(); } });
+			gsap.to(parts(), { autoAlpha: 1, duration: 0.6, delay: 0.2 });
+			gsap.to(all('.pixel:not(.empty), .nzk-px i', el), { autoAlpha: 1, scale: 1, duration: 0.6, stagger: { each: 0.03, from: 'random' }, delay: 0.2 });
+			a.focus({ preventScroll: true });
+		}
+		function open() {
+			if (stage) { return; }
+			stage = document.createElement('div');
+			stage.className = 'm-play-stage';
+			var media;
+			if (type === 'hosted' || /\.(mp4|webm|mov)(\?|$)/i.test(url)) {
+				media = document.createElement('video');
+				media.controls = true;
+				media.autoplay = true;
+				media.playsInline = true;
+				media.src = url;
+			} else {
+				media = document.createElement('iframe');
+				media.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+				media.setAttribute('allowfullscreen', '');
+				media.title = 'Video';
+				media.src = url.replace('www.youtube.com/embed', 'www.youtube-nocookie.com/embed') + (url.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1&rel=0&playsinline=1';
+			}
+			var x = document.createElement('button');
+			x.type = 'button';
+			x.className = 'm-play-close';
+			x.setAttribute('aria-label', 'Video sluiten');
+			x.textContent = '\u00d7';
+			x.addEventListener('click', close);
+			stage.appendChild(media);
+			stage.appendChild(x);
+			el.appendChild(stage);
+			var px = all('.pixel:not(.empty), .nzk-px i', el);
+			gsap.killTweensOf(px);
+			gsap.to(px, { autoAlpha: 0, scale: 0.4, duration: 0.5, ease: 'power2.in', stagger: { each: 0.035, from: 'random' } });
+			gsap.to(parts(), { autoAlpha: 0, duration: 0.45, delay: 0.15 });
+			gsap.fromTo(stage, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, delay: 0.45, ease: 'power2.out' });
+			x.focus({ preventScroll: true });
+		}
+		a.addEventListener('click', function (e) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			open();
+		}, true);
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
+		ST.create({ trigger: el, start: 'top bottom', end: 'bottom top', onLeave: close, onLeaveBack: close });
+	}
+
 	function init() {
+		all('.m-play').forEach(inlineVideo);
 		lightboxVideo();
 		transitions();
 		cursor();
