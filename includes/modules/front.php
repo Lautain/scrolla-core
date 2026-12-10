@@ -34,6 +34,8 @@ class Scrolla_Front {
 		add_action( 'wp_head', [ $this, 'preload' ], 1 );
 		add_action( 'rest_api_init', [ $this, 'routes' ] );
 		add_filter( 'elementor/widget/render_content', [ $this, 'lcp' ], 10, 2 );
+		add_filter( 'elementor/widget/render_content', [ $this, 'carrousel_lui' ], 20, 2 );
+		add_action( 'wp_footer', [ $this, 'carrousel_lui_script' ], 5 );
 	}
 
 	/** Afbeelding met klasse m-lcp (bijv. hero-achtergrond): niet lazy, voorrang bij laden. */
@@ -47,6 +49,49 @@ class Scrolla_Front {
 		}
 		$content = str_replace( [ ' loading="lazy"', ' decoding="async"' ], [ ' loading="eager"', ' decoding="sync"' ], $content );
 		return str_contains( $content, 'fetchpriority=' ) ? $content : preg_replace( '/<img /', '<img fetchpriority="high" ', $content, 1 );
+	}
+
+	/**
+	 * Carrousels: alleen de eerste dia's laden hun afbeelding direct. De rest wacht tot de dia bijna in beeld schuift.
+	 * (De browser ziet dia's die horizontaal buiten beeld staan als "dichtbij" en laadt ze anders allemaal.)
+	 */
+	public function carrousel_lui( $content, $widget ) {
+		if ( ! in_array( $widget->get_name(), [ 'loop-carousel', 'media-carousel', 'image-carousel' ], true ) || is_admin() || ( class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->preview->is_preview_mode() ) ) {
+			return $content;
+		}
+		$direct = (int) apply_filters( 'scrolla_carrousel_direct', 3, $widget );
+		$n      = 0;
+		$leeg   = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3C/svg%3E";
+		$out    = preg_replace_callback( '/<img\b[^>]*>/i', function ( $m ) use ( &$n, $direct, $leeg ) {
+			$tag = $m[0];
+			if ( ++$n <= $direct || false !== strpos( $tag, 'data-m-src' ) || ! preg_match( '/\ssrc="([^"]+)"/', $tag, $src ) || 0 === strpos( $src[1], 'data:' ) || preg_match( '/\.svg(\?|$)/i', $src[1] ) ) {
+				return $tag;
+			}
+			$tag = preg_replace( '/\ssrc="[^"]+"/', ' src="' . $leeg . '" data-m-src="' . $src[1] . '"', $tag, 1 );
+			$tag = preg_replace( '/\ssrcset="([^"]+)"/', ' data-m-srcset="$1"', $tag, 1 );
+			return $tag;
+		}, $content );
+		if ( null === $out ) {
+			return $content;
+		}
+		if ( $n > $direct ) {
+			$this->lui = true;
+		}
+		return $out;
+	}
+
+	private $lui = false;
+
+	public function carrousel_lui_script(): void {
+		if ( ! $this->lui ) {
+			return;
+		}
+		echo "<script>(function(){var d=document;function zet(i){var s=i.getAttribute('data-m-srcset'),u=i.getAttribute('data-m-src');if(!u)return;i.removeAttribute('data-m-src');i.removeAttribute('data-m-srcset');if(s)i.srcset=s;i.src=u}"
+			. "if(!('IntersectionObserver' in window)){d.querySelectorAll('img[data-m-src]').forEach(zet);return}"
+			. "var io=new IntersectionObserver(function(l){l.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);zet(e.target)}})},{rootMargin:'300px 500px'});"
+			. "var gezien=new WeakSet();function scan(){d.querySelectorAll('img[data-m-src]').forEach(function(i){if(!gezien.has(i)){gezien.add(i);io.observe(i)}})}"
+			. "scan();addEventListener('load',function(){scan();setTimeout(scan,1500)});"
+			. "if('MutationObserver' in window){var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(scan,200)}).observe(d.body,{childList:true,subtree:true})}})();</script>\n";
 	}
 
 	public function main_open(): void {
