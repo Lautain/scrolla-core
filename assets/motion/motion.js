@@ -116,6 +116,7 @@
 		Split.create(t, {
 			type: chars ? 'lines,words,chars' : 'lines',
 			mask: 'lines',
+			aria: /^H[1-6]$/.test(t.tagName) ? 'auto' : (chars ? 'hidden' : 'none'),
 			linesClass: 'm-line',
 			autoSplit: true,
 			onSplit: function (s) {
@@ -144,6 +145,7 @@
 		ps.forEach(function (p, i) {
 			Split.create(p, {
 				type: 'lines',
+				aria: 'none',
 				autoSplit: true,
 				onSplit: function (s) {
 					return gsap.from(s.lines, {
@@ -161,7 +163,7 @@
 			return;
 		}
 		gsap.set(el, { autoAlpha: 1 });
-		var s = new Split(t, { type: 'words' });
+		var s = new Split(t, { type: 'words', aria: /^H[1-6]$/.test(t.tagName) ? 'auto' : 'none' });
 		gsap.fromTo(s.words, { opacity: 0.14 }, {
 			opacity: 1, ease: 'none', stagger: 0.1,
 			scrollTrigger: { trigger: t, start: 'top 88%', end: 'center 58%', scrub: true }
