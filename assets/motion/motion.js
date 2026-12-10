@@ -706,18 +706,23 @@
 		});
 		queue = [];
 		first.forEach(function (t) { t.fn(); });
+		/* De rest in rustige momenten (requestIdleCallback), zodat laden en eerste interactie vloeiend blijven. */
 		var i = 0;
-		(function step() {
+		var idle = window.requestIdleCallback
+			? function (fn) { window.requestIdleCallback(fn, { timeout: 400 }); }
+			: function (fn) { setTimeout(function () { fn(null); }, 16); };
+		function step(deadline) {
 			var start = performance.now();
-			while (i < later.length && performance.now() - start < 8) {
+			while (i < later.length && (deadline && deadline.timeRemaining && !deadline.didTimeout ? deadline.timeRemaining() > 3 : performance.now() - start < 6)) {
 				later[i++].fn();
 			}
 			if (i < later.length) {
-				setTimeout(step, 0);
+				idle(step);
 			} else {
 				done();
 			}
-		})();
+		}
+		if (later.length) { idle(step); } else { done(); }
 	}
 
 	var presets = {
