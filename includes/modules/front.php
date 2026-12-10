@@ -31,6 +31,7 @@ class Scrolla_Front {
 			add_action( "elementor/theme/after_do_{$loc}", [ $this, 'main_close' ], 99 );
 		}
 		add_filter( 'elementor/widget/render_content', [ $this, 'linknaam' ], 30, 2 );
+		add_action( 'elementor/frontend/after_enqueue_scripts', [ $this, 'config_vangnet' ], 99 );
 		add_filter( 'wp_get_attachment_image_attributes', [ $this, 'sizes' ], 20 );
 		add_shortcode( 'scrolla_leestijd', [ $this, 'leestijd' ] );
 		if ( ! shortcode_exists( 'post-read-time' ) ) {
@@ -104,6 +105,13 @@ class Scrolla_Front {
 	public function skip_link(): void {
 		echo '<a class="sc-skip" href="#content">Naar de inhoud</a>'
 			. '<style>.sc-skip{position:fixed;left:16px;top:-80px;z-index:2147483000;padding:12px 18px;background:#111;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;transition:top .2s}.sc-skip:focus{top:16px;outline:2px solid #fff;outline-offset:2px;color:#fff}</style>';
+	}
+
+	/**
+	 * Op de berichtenpagina mist Elementor soms settings.page; dat geeft een consolefout (scroll_snap).
+	 */
+	public function config_vangnet(): void {
+		wp_add_inline_script( 'elementor-frontend', 'window.elementorFrontendConfig&&elementorFrontendConfig.settings&&!elementorFrontendConfig.settings.page&&(elementorFrontendConfig.settings.page={});', 'before' );
 	}
 
 	private $main = false;
