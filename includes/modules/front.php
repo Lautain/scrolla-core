@@ -26,6 +26,11 @@ class Scrolla_Front {
 		add_action( 'elementor/page_templates/header-footer/after_content', [ $this, 'main_close' ] );
 		add_filter( 'hello_elementor_enable_skip_link', '__return_false' );
 		add_action( 'wp_body_open', [ $this, 'skip_link' ], 1 );
+		foreach ( [ 'single', 'archive' ] as $loc ) {
+			add_action( "elementor/theme/before_do_{$loc}", [ $this, 'main_open' ], 1 );
+			add_action( "elementor/theme/after_do_{$loc}", [ $this, 'main_close' ], 99 );
+		}
+		add_filter( 'elementor/widget/render_content', [ $this, 'linknaam' ], 30, 2 );
 		add_filter( 'wp_get_attachment_image_attributes', [ $this, 'sizes' ], 20 );
 		add_shortcode( 'scrolla_leestijd', [ $this, 'leestijd' ] );
 		if ( ! shortcode_exists( 'post-read-time' ) ) {
@@ -101,12 +106,74 @@ class Scrolla_Front {
 			. '<style>.sc-skip{position:fixed;left:16px;top:-80px;z-index:2147483000;padding:12px 18px;background:#111;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;transition:top .2s}.sc-skip:focus{top:16px;outline:2px solid #fff;outline-offset:2px;color:#fff}</style>';
 	}
 
+	private $main = false;
+
 	public function main_open(): void {
+		if ( $this->main ) {
+			return;
+		}
+		$this->main = true;
 		echo '<main id="content" class="site-main">';
 	}
 
 	public function main_close(): void {
+		if ( ! $this->main ) {
+			return;
+		}
+		$this->main = false;
 		echo '</main>';
+	}
+
+	/**
+	 * Links met alleen een icoon krijgen een naam voor schermlezers (WCAG 2.4.4 / 4.1.2).
+	 */
+	public function linknaam( $content, $widget ) {
+		if ( is_admin() || ! in_array( $widget->get_name(), [ 'icon', 'icon-list', 'social-icons' ], true ) || false === strpos( $content, '<a' ) ) {
+			return $content;
+		}
+		return preg_replace_callback( '/<a\b([^>]*)>(.*?)<\/a>/is', function ( $m ) {
+			if ( false !== stripos( $m[1], 'aria-label' ) || '' !== trim( wp_strip_all_tags( $m[2] ) ) ) {
+				return $m[0];
+			}
+			$href = preg_match( '/href=["\']([^"\']*)["\']/i', $m[1], $h ) ? html_entity_decode( $h[1] ) : '';
+			$naam = self::naam_voor_link( $href );
+			return '' === $naam ? $m[0] : '<a' . $m[1] . ' aria-label="' . esc_attr( $naam ) . '">' . $m[2] . '</a>';
+		}, $content );
+	}
+
+	private static function naam_voor_link( string $href ): string {
+		if ( '' === $href ) {
+			return '';
+		}
+		if ( false !== strpos( $href, 'elementor-action' ) ) {
+			return false !== strpos( $href, 'lightbox' ) ? 'Video afspelen' : '';
+		}
+		if ( 0 === strpos( $href, 'tel:' ) ) {
+			return 'Bel ' . substr( $href, 4 );
+		}
+		if ( 0 === strpos( $href, 'mailto:' ) ) {
+			return 'Mail ' . strtok( substr( $href, 7 ), '?' );
+		}
+		$host = strtolower( (string) wp_parse_url( $href, PHP_URL_HOST ) );
+		$eigen = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		if ( '' === $host || $host === $eigen ) {
+			$pad = trim( (string) wp_parse_url( $href, PHP_URL_PATH ), '/' );
+			if ( '' === $pad ) {
+				return get_bloginfo( 'name' ) . ', naar de homepagina';
+			}
+			$id = url_to_postid( home_url( '/' . $pad . '/' ) );
+			if ( $id ) {
+				return get_the_title( $id );
+			}
+			return ucfirst( str_replace( '-', ' ', basename( $pad ) ) );
+		}
+		$bekend = [ 'instagram' => 'Instagram', 'facebook' => 'Facebook', 'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', 'youtu.be' => 'YouTube', 'vimeo' => 'Vimeo', 'tiktok' => 'TikTok', 'pinterest' => 'Pinterest', 'x.com' => 'X', 'twitter' => 'X', 'wa.me' => 'WhatsApp', 'whatsapp' => 'WhatsApp', 'google' => 'Google', 'spotify' => 'Spotify', 'behance' => 'Behance' ];
+		foreach ( $bekend as $k => $v ) {
+			if ( false !== strpos( $host, $k ) ) {
+				return get_bloginfo( 'name' ) . ' op ' . $v;
+			}
+		}
+		return preg_replace( '/^www\./', '', $host );
 	}
 
 	public function sizes( $attr ) {
