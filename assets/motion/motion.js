@@ -941,17 +941,20 @@
 	}
 
 	function init() {
-		all('.m-play').forEach(inlineVideo);
-		lightboxVideo();
+		/* Eerst wat de bezoeker direct ziet; cursor, overgangen, video en footer in een volgende beurt. */
 		transitions();
-		cursor();
 		if (auto) {
 			intro();
 		}
 		run(document);
-		if (auto) {
-			footer();
-		}
+		setTimeout(function () {
+			cursor();
+			all('.m-play').forEach(inlineVideo);
+			lightboxVideo();
+			if (auto) {
+				footer();
+			}
+		}, 0);
 		flush(function () {
 			pixelLife();
 			html.classList.add('m-ready');
