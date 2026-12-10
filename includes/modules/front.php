@@ -83,13 +83,27 @@ class Scrolla_Front {
 		if ( ! is_front_page() || ! is_array( $ids ) ) {
 			return;
 		}
-		$desk = ! empty( $ids[0] ) ? wp_get_attachment_image_url( (int) $ids[0], '2048x2048' ) : '';
-		$mob  = ! empty( $ids[1] ) ? wp_get_attachment_image_url( (int) $ids[1], 'large' ) : '';
+		// [desktop, mobiel, laptop]: afbeeldingen die al op maat zijn (niet breder dan nodig) gaan als origineel, grotere als WordPress-formaat.
+		$url = static function ( $id, int $max, string $size ): string {
+			$id = (int) $id;
+			if ( ! $id ) {
+				return '';
+			}
+			$meta = wp_get_attachment_metadata( $id );
+			return (string) ( ! empty( $meta['width'] ) && (int) $meta['width'] <= $max ? wp_get_attachment_url( $id ) : wp_get_attachment_image_url( $id, $size ) );
+		};
+		$desk = $url( $ids[0] ?? 0, 2048, '2048x2048' );
+		$mob  = $url( $ids[1] ?? 0, 1024, 'large' );
+		$lap  = $url( $ids[2] ?? 0, 1536, '1536x1536' );
+		$tpl  = '<link rel="preload" as="image" href="%s" fetchpriority="high"%s>' . "\n";
 		if ( $desk ) {
-			printf( '<link rel="preload" as="image" href="%s" fetchpriority="high"%s>' . "\n", esc_url( $desk ), $mob ? ' media="(min-width: 768px)"' : '' );
+			printf( $tpl, esc_url( $desk ), $lap ? ' media="(min-width: 1367px)"' : ( $mob ? ' media="(min-width: 768px)"' : '' ) );
+		}
+		if ( $lap ) {
+			printf( $tpl, esc_url( $lap ), ' media="(min-width: 768px) and (max-width: 1366px)"' );
 		}
 		if ( $mob ) {
-			printf( '<link rel="preload" as="image" href="%s" fetchpriority="high" media="(max-width: 767px)">' . "\n", esc_url( $mob ) );
+			printf( $tpl, esc_url( $mob ), ' media="(max-width: 767px)"' );
 		}
 	}
 
@@ -108,7 +122,7 @@ class Scrolla_Front {
 								$o[ $k ] = (bool) $v;
 								break;
 							case 'preload_home':
-								$o[ $k ] = array_map( 'absint', array_slice( (array) $v, 0, 2 ) );
+								$o[ $k ] = array_map( 'absint', array_slice( (array) $v, 0, 3 ) );
 								break;
 							case 'media_quality':
 							case 'media_max':
