@@ -147,6 +147,31 @@ class Scrolla_Huisstijl {
 		return ( 1.05 / ( $l + 0.05 ) ) >= ( ( $l + 0.05 ) / 0.05 ) ? '#ffffff' : '#1d1d1f';
 	}
 
+	/** Contrastverhouding tussen twee kleuren (WCAG, 1 tot 21). */
+	public static function ratio( string $a, string $b ): float {
+		$lum = function ( string $hex ): float {
+			$c = array_map( function ( $v ) {
+				$v /= 255;
+				return $v <= 0.03928 ? $v / 12.92 : ( ( $v + 0.055 ) / 1.055 ) ** 2.4;
+			}, self::rgb( $hex ) );
+			return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+		};
+		$l1 = $lum( $a );
+		$l2 = $lum( $b );
+		return ( max( $l1, $l2 ) + 0.05 ) / ( min( $l1, $l2 ) + 0.05 );
+	}
+
+	/** De meest gedempte tint van $fg op $bg die nog aan het minimale contrast voldoet (WCAG AA = 4.5). */
+	public static function leesbaar( string $fg, string $bg, float $min = 4.5, float $max_t = 0.45 ): string {
+		for ( $t = $max_t; $t > 0; $t -= 0.05 ) {
+			$k = self::mix( $fg, $bg, $t );
+			if ( self::ratio( $k, $bg ) >= $min ) {
+				return $k;
+			}
+		}
+		return $fg;
+	}
+
 	public function __construct() {
 		add_action( 'admin_enqueue_scripts', [ $this, 'beheer_font' ] );
 		add_action( 'admin_head', [ $this, 'beheer_thema' ] );
@@ -165,13 +190,21 @@ class Scrolla_Huisstijl {
 		$p   = $k['primair'];
 		$op  = $h['op_primair'];
 		$wit = '#ffffff' === $op;
+		// Tekst op het menu moet altijd leesbaar zijn (AA): kies zo nodig de andere tekstkleur.
+		if ( self::ratio( $op, $p ) < 4.5 ) {
+			$op  = self::contrast( $p );
+			$wit = '#ffffff' === $op;
+		}
+		$sub = self::mix( $p, $wit ? '#000000' : '#ffffff', 0.18 );
 		return [
 			'menu'      => $p,
 			'op_menu'   => $op,
-			'menu_zacht'=> $wit ? 'rgba(255,255,255,.82)' : 'rgba(29,29,31,.82)',
-			'menu_icoon'=> $wit ? 'rgba(255,255,255,.55)' : 'rgba(29,29,31,.55)',
+			'menu_zacht'=> $op,
+			'menu_icoon'=> self::leesbaar( $op, $p, 4.5, 0.3 ),
+			'menu_accent' => min( self::ratio( $k['accent'], $p ), self::ratio( $k['accent'], $sub ) ) >= 4.5 ? $k['accent'] : $op,
+			'gedempt'   => self::leesbaar( $k['tekst'], self::mix( $p, '#ffffff', 0.9 ), 4.6 ),
 			'menu_hover'=> $wit ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)',
-			'sub'       => self::mix( $p, $wit ? '#000000' : '#ffffff', 0.18 ),
+			'sub'       => $sub,
 			'actief'    => $k['secundair'],
 			'op_actief' => self::contrast( $k['secundair'] ),
 			'accent'    => $k['accent'],
@@ -211,13 +244,15 @@ class Scrolla_Huisstijl {
 			. '#wpadminbar .ab-item,#wpadminbar a.ab-item,#wpadminbar>#wp-toolbar span.ab-label,#wpadminbar>#wp-toolbar span.noticon{color:' . $c['menu_zacht'] . '}'
 			. '#wpadminbar .ab-icon:before,#wpadminbar .ab-item:before,#wpadminbar .ab-item:after{color:' . $c['menu_icoon'] . '}'
 			. '#wpadminbar .ab-top-menu>li.hover>.ab-item,#wpadminbar .ab-top-menu>li:hover>.ab-item,#wpadminbar .ab-top-menu>li>.ab-item:focus,#wpadminbar.nojq .quicklinks .ab-top-menu>li>.ab-item:focus{background:' . $c['menu_hover'] . ';color:' . $c['op_menu'] . '}'
-			. '#wpadminbar .ab-top-menu>li:hover>.ab-item .ab-icon:before{color:' . $c['accent'] . '}'
+			. '#wpadminbar .ab-top-menu>li:hover>.ab-item .ab-icon:before{color:' . $c['menu_accent'] . '}'
 			. '#wpadminbar .menupop .ab-sub-wrapper,#wpadminbar .shortlink-input{background:' . $c['sub'] . '}'
 			. '#wpadminbar .quicklinks .menupop ul li a,#wpadminbar .quicklinks .menupop ul li .ab-item{color:' . $c['menu_zacht'] . '}'
-			. '#wpadminbar .quicklinks .menupop ul li a:hover,#wpadminbar .quicklinks .menupop ul li a:focus{color:' . $c['accent'] . ';background:transparent}'
+			. '#wpadminbar .quicklinks .menupop ul li a:hover,#wpadminbar .quicklinks .menupop ul li a:focus{color:' . $c['menu_accent'] . ';background:transparent}'
 			. '#wpadminbar *,#wpadminbar *:before{font-family:' . $c['font'] . '}'
 			. '#wpadminbar .ab-icon:before,#wpadminbar .ab-item:before{font-family:dashicons}'
-			. '#wpadminbar *:focus,#wpadminbar *:focus-visible{outline:0!important;box-shadow:none!important}';
+			. '#wpadminbar *:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}'
+			. '#wpadminbar *:focus-visible{outline:2px solid ' . $c['op_menu'] . '!important;outline-offset:-2px;box-shadow:none!important}'
+			. '#wpadminbar .quicklinks .menupop ul li a:hover,#wpadminbar .quicklinks .menupop ul li a:focus{text-decoration:underline}';
 	}
 
 	/** De hele beheeromgeving in de huisstijl: menu, balk, knoppen, velden, panelen. Geen focusranden. */
@@ -231,23 +266,27 @@ class Scrolla_Huisstijl {
 		body.wp-admin,body.wp-admin #wpcontent,body.wp-admin .wrap,body.wp-admin #adminmenu,body.wp-admin .postbox,body.wp-admin input,body.wp-admin select,body.wp-admin textarea,body.wp-admin button,body.wp-admin .button{font-family:' . $c['font'] . '}
 		body.wp-admin .wrap h1,body.wp-admin .wrap h2{color:' . $c['tekst'] . ';font-weight:600}
 		body.wp-admin a{color:' . $c['tekst'] . '}body.wp-admin a:hover{color:' . $c['actief'] . '}
-		body.wp-admin *:focus,body.wp-admin *:focus-visible{outline:0!important;box-shadow:none!important}
+		body.wp-admin *:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}
+		body.wp-admin *:focus-visible{outline:2px solid ' . $c['tekst'] . '!important;outline-offset:2px;box-shadow:none!important}
+		#adminmenu *:focus-visible{outline-color:' . $c['op_menu'] . '!important;outline-offset:-2px}
+		#adminmenu .wp-submenu a:hover,#adminmenu .wp-submenu a:focus{text-decoration:underline}
+		#adminmenu .wp-submenu li.current a{font-weight:600}
 		body.wp-admin input:focus,body.wp-admin select:focus,body.wp-admin textarea:focus{border-color:' . $c['veld'] . '!important}
 		#adminmenuback,#adminmenuwrap,#adminmenu{background:' . $c['menu'] . '}
 		#adminmenu a{color:' . $c['menu_zacht'] . '}
 		#adminmenu div.wp-menu-image:before{color:' . $c['menu_icoon'] . '}
 		#adminmenu li.menu-top:hover,#adminmenu li.opensub>a.menu-top,#adminmenu li>a.menu-top:focus{background:' . $c['menu_hover'] . ';color:' . $c['op_menu'] . '}
-		#adminmenu li.menu-top:hover div.wp-menu-image:before,#adminmenu li.opensub div.wp-menu-image:before{color:' . $c['accent'] . '}
+		#adminmenu li.menu-top:hover div.wp-menu-image:before,#adminmenu li.opensub div.wp-menu-image:before{color:' . $c['menu_accent'] . '}
 		#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,#adminmenu li.current a.menu-top,#adminmenu .wp-menu-arrow,#adminmenu .wp-menu-arrow div{background:' . $c['actief'] . ';color:' . $c['op_actief'] . '}
 		#adminmenu li.wp-has-current-submenu div.wp-menu-image:before,#adminmenu li.current div.wp-menu-image:before,#adminmenu a.current:hover div.wp-menu-image:before{color:' . $c['op_actief'] . '}
 		#adminmenu .wp-submenu,#adminmenu .wp-has-current-submenu .wp-submenu,#adminmenu .wp-has-current-submenu.opensub .wp-submenu,#adminmenu a.wp-has-current-submenu:focus+.wp-submenu,.folded #adminmenu .wp-has-current-submenu .wp-submenu,#adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head{background:' . $c['sub'] . '}
 		#adminmenu .wp-submenu a{color:' . $c['menu_zacht'] . '}
-		#adminmenu .wp-submenu a:hover,#adminmenu .wp-submenu a:focus,#adminmenu .wp-submenu li.current a,#adminmenu .wp-submenu li.current a:hover{color:' . $c['accent'] . '}
+		#adminmenu .wp-submenu a:hover,#adminmenu .wp-submenu a:focus,#adminmenu .wp-submenu li.current a,#adminmenu .wp-submenu li.current a:hover{color:' . $c['menu_accent'] . '}
 		#adminmenu li.wp-has-submenu.wp-not-current-submenu:hover:after,#adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover:after{border-right-color:' . $c['sub'] . '}
 		#adminmenu li.wp-has-current-submenu:after,#adminmenu li.current:after{border-right-color:' . $c['achter'] . '!important}
 		#adminmenu .awaiting-mod,#adminmenu .update-plugins{background:' . $c['accent'] . ';color:' . self::contrast( $c['accent'] ) . '}
 		#adminmenu li.sc-kop:after{color:' . $c['menu_icoon'] . '}
-		#collapse-button{color:' . $c['menu_icoon'] . '}#collapse-button:hover{color:' . $c['accent'] . '}
+		#collapse-button{color:' . $c['menu_icoon'] . '}#collapse-button:hover{color:' . $c['menu_accent'] . '}
 		.wp-core-ui .button,.wp-core-ui .button-secondary{border-radius:' . $c['radius'] . ';border-color:' . $c['menu'] . ';color:' . $c['tekst'] . ';background:#fff}
 		.wp-core-ui .button:hover,.wp-core-ui .button-secondary:hover{border-color:' . $c['actief'] . ';color:' . $c['actief'] . ';background:#fff}
 		.wp-core-ui .button-primary{border-radius:' . $c['radius'] . ';background:' . $c['menu'] . ';border-color:' . $c['menu'] . ';color:' . $c['op_menu'] . '}
