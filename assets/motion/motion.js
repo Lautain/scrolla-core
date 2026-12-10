@@ -116,7 +116,7 @@
 		Split.create(t, {
 			type: chars ? 'lines,words,chars' : 'lines',
 			mask: 'lines',
-			aria: /^H[1-6]$/.test(t.tagName) ? 'auto' : (chars ? 'hidden' : 'none'),
+			aria: /^H[1-6]$/.test(t.tagName) ? 'auto' : 'none',
 			linesClass: 'm-line',
 			autoSplit: true,
 			onSplit: function (s) {
