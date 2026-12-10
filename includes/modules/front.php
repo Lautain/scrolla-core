@@ -247,6 +247,7 @@ JS
 	public function preload(): void {
 		$ids = self::opt( 'preload_home' );
 		if ( ! is_front_page() || ! is_array( $ids ) ) {
+			$this->preload_achtergrond();
 			return;
 		}
 		// [desktop, mobiel, laptop]: afbeeldingen die al op maat zijn (niet breder dan nodig) gaan als origineel, grotere als WordPress-formaat.
@@ -267,6 +268,40 @@ JS
 		}
 		if ( $lap ) {
 			printf( $tpl, esc_url( $lap ), ' media="(min-width: 768px) and (max-width: 1366px)"' );
+		}
+		if ( $mob ) {
+			printf( $tpl, esc_url( $mob ), ' media="(max-width: 767px)"' );
+		}
+	}
+
+	/**
+	 * Overige pagina's: de achtergrondafbeelding van de eerste sectie direct laten ophalen (staat anders pas in de CSS, dus laat ontdekt: trage LCP).
+	 * Per breekpunt als de sectie daar een eigen afbeelding heeft.
+	 */
+	private function preload_achtergrond(): void {
+		if ( ! is_singular() || ! class_exists( '\\Elementor\\Plugin' ) ) {
+			return;
+		}
+		$doc = \Elementor\Plugin::$instance->documents->get( get_queried_object_id() );
+		if ( ! $doc || ! $doc->is_built_with_elementor() ) {
+			return;
+		}
+		$data = $doc->get_elements_data();
+		$s    = is_array( $data ) && isset( $data[0]['settings'] ) && is_array( $data[0]['settings'] ) ? $data[0]['settings'] : [];
+		if ( 'classic' !== ( $s['background_background'] ?? '' ) ) {
+			return;
+		}
+		$u    = static fn( string $k ): string => (string) ( $s[ $k ]['url'] ?? '' );
+		$desk = $u( 'background_image' );
+		if ( '' === $desk ) {
+			return;
+		}
+		$tab = $u( 'background_image_tablet' );
+		$mob = $u( 'background_image_mobile' );
+		$tpl = '<link rel="preload" as="image" href="%s" fetchpriority="high"%s>' . "\n";
+		printf( $tpl, esc_url( $desk ), $tab ? ' media="(min-width: 1025px)"' : ( $mob ? ' media="(min-width: 768px)"' : '' ) );
+		if ( $tab ) {
+			printf( $tpl, esc_url( $tab ), $mob ? ' media="(min-width: 768px) and (max-width: 1024px)"' : ' media="(max-width: 1024px)"' );
 		}
 		if ( $mob ) {
 			printf( $tpl, esc_url( $mob ), ' media="(max-width: 767px)"' );
