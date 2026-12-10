@@ -271,6 +271,8 @@ class Scrolla_Huisstijl {
 		#adminmenu *:focus-visible{outline-color:' . $c['op_menu'] . '!important;outline-offset:-2px}
 		#adminmenu .wp-submenu a:hover,#adminmenu .wp-submenu a:focus{text-decoration:underline}
 		#adminmenu .wp-submenu li.current a{font-weight:600}
+		#adminmenu .wp-submenu a,#adminmenu .wp-has-current-submenu .wp-submenu a,#adminmenu .wp-submenu li a:hover,#adminmenu .wp-submenu li.current a{color:' . $c['op_menu'] . '!important}
+		#adminmenu li.sc-kop:after{color:' . $c['op_menu'] . '!important}
 		body.wp-admin input:focus,body.wp-admin select:focus,body.wp-admin textarea:focus{border-color:' . $c['veld'] . '!important}
 		#adminmenuback,#adminmenuwrap,#adminmenu{background:' . $c['menu'] . '}
 		#adminmenu a{color:' . $c['menu_zacht'] . '}

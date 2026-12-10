@@ -95,7 +95,7 @@ class Scrolla_Login {
 			return $out;
 		}
 		$t = (int) get_user_meta( $user_id, 'scrolla_last_login', true );
-		return $t ? esc_html( sprintf( '%s geleden', human_time_diff( $t ) ) ) . '<br><span style="color:#787c82">' . esc_html( wp_date( 'j M Y H:i', $t ) ) . '</span>' : '<span style="color:#787c82">Nog niet</span>';
+		return $t ? esc_html( sprintf( '%s geleden', human_time_diff( $t ) ) ) . '<br><span style="color:#646970">' . esc_html( wp_date( 'j M Y H:i', $t ) ) . '</span>' : '<span style="color:#646970">Nog niet</span>';
 	}
 
 	public function sort( $q ): void {

@@ -140,7 +140,7 @@ class Scrolla_Beheer {
 		echo '<style>.sc-tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:4px 0 16px}
 		.sc-tegels a{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #e2e4e7;border-radius:10px;text-decoration:none;color:#1d2327;font-weight:600;transition:border-color .3s ease,background .3s ease}
 		.sc-tegels a:hover{border-color:' . esc_attr( $p ) . ';background:' . esc_attr( $zacht ) . '}.sc-tegels .dashicons{color:' . esc_attr( $p ) . ';font-size:22px;width:22px;height:22px}
-		.sc-recent{margin:0 0 16px}.sc-recent li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:6px 0;border-bottom:1px solid #f0f0f1}.sc-recent span{color:#787c82}
+		.sc-recent{margin:0 0 16px}.sc-recent li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:6px 0;border-bottom:1px solid #f0f0f1}.sc-recent span{color:#646970}
 		.sc-hulp{background:' . esc_attr( $zacht ) . ';border-radius:10px;padding:12px 16px;margin:0}</style>';
 		printf( '<p style="font-size:15px;margin-top:0">Hoi %s, wat wil je vandaag aanpassen?</p>', esc_html( $naam ) );
 		echo '<div class="sc-tegels">';
