@@ -25,6 +25,7 @@ class Scrolla_Front {
 		add_action( 'elementor/page_templates/header-footer/before_content', [ $this, 'main_open' ] );
 		add_action( 'elementor/page_templates/header-footer/after_content', [ $this, 'main_close' ] );
 		add_filter( 'hello_elementor_enable_skip_link', '__return_false' );
+		add_action( 'wp_body_open', [ $this, 'skip_link' ], 1 );
 		add_filter( 'wp_get_attachment_image_attributes', [ $this, 'sizes' ], 20 );
 		add_shortcode( 'scrolla_leestijd', [ $this, 'leestijd' ] );
 		if ( ! shortcode_exists( 'post-read-time' ) ) {
@@ -92,6 +93,12 @@ class Scrolla_Front {
 			. "var gezien=new WeakSet();function scan(){d.querySelectorAll('img[data-m-src]').forEach(function(i){if(!gezien.has(i)){gezien.add(i);io.observe(i)}})}"
 			. "scan();addEventListener('load',function(){scan();setTimeout(scan,1500)});"
 			. "if('MutationObserver' in window){var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(scan,200)}).observe(d.body,{childList:true,subtree:true})}})();</script>\n";
+	}
+
+	/** Eigen skiplink (WCAG 2.4.1): onzichtbaar tot hij met Tab focus krijgt. */
+	public function skip_link(): void {
+		echo '<a class="sc-skip" href="#content">Naar de inhoud</a>'
+			. '<style>.sc-skip{position:fixed;left:16px;top:-80px;z-index:2147483000;padding:12px 18px;background:#111;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;transition:top .2s}.sc-skip:focus{top:16px;outline:2px solid #fff;outline-offset:2px;color:#fff}</style>';
 	}
 
 	public function main_open(): void {
