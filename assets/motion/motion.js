@@ -933,6 +933,13 @@
 		ST.create({ trigger: el, start: 'top bottom', end: 'bottom top', onLeave: close, onLeaveBack: close });
 	}
 
+	/* Eén gebundelde herberekening in plaats van meerdere achter elkaar. */
+	var refreshT;
+	function refreshSoon() {
+		clearTimeout(refreshT);
+		refreshT = setTimeout(function () { ST.refresh(); }, 200);
+	}
+
 	function init() {
 		all('.m-play').forEach(inlineVideo);
 		lightboxVideo();
@@ -949,7 +956,7 @@
 			pixelLife();
 			html.classList.add('m-ready');
 			html.classList.remove('m-on');
-			ST.refresh();
+			refreshSoon();
 		});
 
 		if (auto && 'MutationObserver' in window) {
@@ -965,7 +972,7 @@
 				if (added.length) {
 					stagger(added);
 					added.forEach(function (a) { all(':scope > .e-con', a).forEach(tilt3d); all('.elementor-button-text', a).forEach(roll); });
-					ST.refresh();
+					refreshSoon();
 				}
 			});
 			all('.elementor-loop-container').forEach(function (c) {
@@ -983,10 +990,9 @@
 				}
 				lastH = hNow;
 				clearTimeout(t);
-				t = setTimeout(function () { ST.refresh(); }, 150);
+				refreshSoon();
 			}).observe(document.body);
 		}
-		window.addEventListener('load', function () { ST.refresh(); });
 	}
 
 	if (document.readyState === 'loading') {
