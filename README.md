@@ -33,3 +33,11 @@ Alle plug-ins en thema's werken automatisch bij. Uitzondering per site via het f
 ## Geteste updates
 
 bp.scrolla.dev staat in kanariemodus (`scrolla_kanarie` = `bp.scrolla.dev`; geldt alleen op die host, klonen erven het dus niet) en werkt alles direct bij. Claude test de blueprint en zet de geteste versies in `onderhoud.json`. Elke site haalt dat bestand dagelijks op en werkt de stack automatisch bij tot en met die versies. `terugdraaien` (plug-in of thema van wordpress.org, optioneel per site) zet een versie terug. Status: `GET /wp-json/scrolla/v1/status`.
+
+## Animaties (motion)
+
+GSAP 3.15 met ScrollTrigger en SplitText, zelf gehost in `assets/motion/`, uitgesteld geladen en alleen op de voorkant. Standaard uit; per site aanzetten met `POST /wp-json/scrolla/v1/motion` en `{"aan":true,"auto":true,"overgang":true,"cursor":true}` (optioneel `kleur`, `logo` voor het overgangsvlak).
+
+Auto: intro (header, hero), hero-uitloop bij scrollen, koppen per regel, tekst per regel, knoppen met tekst-roll en magneet, afbeeldingen met gordijn en parallax, loop-items en carrousels met clip-reveal, 3D-tilt op kaarten, FAQ-regels, footer-reveal, cursor met labels, paginaovergang (alleen interne links).
+
+Klassen: `m-split`, `m-chars`, `m-scrub`, `m-up`, `m-stagger`, `m-clip`, `m-parallax`, `m-zoom`, `m-count`, `m-tilt`, `m-pixels`, `m-spin`, `m-magnet`, `m-marquee` (`data-speed`), `m-steps`, `m-hero`, `m-tilt3d`, `m-none`; `data-cursor="Label"`. Geen smooth scroll. Bij `prefers-reduced-motion` en in de editor: niets.
