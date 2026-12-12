@@ -5,7 +5,9 @@ Basis-plug-in voor elke website van [Scrolla!](https://www.scrolla.nl). Vervangt
 | Module | Wat het doet |
 |---|---|
 | Algemeen | Bedrijfsgegevens op één plek; Elementor dynamic tags (groep Scrolla) en `[scrolla veld="telefoon" link="1"]` |
-| Beheeromgeving | Dashboard "[Bedrijfsnaam] beheerder" met tegels en laatst bewerkt, accent in de huiskleur voor klanten, opgeruimde toolbar, meldingen gebundeld, breder menu, systeemoverzicht, zoekmachinestatus, dupliceren |
+| Beheeromgeving | Hele beheeromgeving in de huisstijl uit de kit (menu, balk, knoppen, velden, letter, geen focusranden), opgeruimde toolbar, meldingen gebundeld, breder menu, systeemoverzicht, zoekmachinestatus, dupliceren |
+| Dashboard | Overzicht bovenaan het dashboard: groet met knoppen, tegels met getallen (formulierberichten, berichttypes, pagina's), laatste berichten, laatst bewerkt, snel naar, hulp. Per site uniek via het filter `scrolla_dashboard` in de siteplug-in; hulpfuncties `Scrolla_Dashboard::inzendingen()`, `::recent()`, `::telling()` |
+| Lijsten | Rustige beheerlijsten: Rank Math-kolommen, -filters en "Pilaar inhoud", auteurkolom en het label "Elementor" weg; Elementor-reclame in de hele beheeromgeving weg. Uit per site met `scrolla_lijsten_aan`. In Algemeen staat de shortcode alleen nog als tooltip op het label (Scrolla) |
 | Huisstijl | Leest logo, kleuren, fonts en knopradius uit de Elementor-kit; gebruikt door inloggen, mail, onderhoud en beheer. Eigen loginachtergrond: globale kleur "Login achtergrond" in de kit |
 | Inloggen | Inlogpagina in de huisstijl, alleen gebruikersnaam, algemene foutmelding, kolom laatste login |
 | Mail | Alle mails (formulieren, wachtwoord, systeem) in een HTML-template in de huisstijl; volledige HTML-mails (WooCommerce) blijven ongemoeid |

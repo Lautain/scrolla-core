@@ -105,9 +105,12 @@ class Scrolla_Beheer {
 			}
 		}
 		remove_action( 'welcome_panel', 'wp_welcome_panel' );
-		wp_add_dashboard_widget( 'scrolla_welkom', class_exists( 'Scrolla_Klant' ) ? Scrolla_Klant::naam() : 'Welkom bij je website', [ $this, 'widget_welkom' ] );
+		// Het overzicht zelf staat in de module Dashboard. Vroeger stond hier het welkomstblok; dat valt terug als die module uit staat.
+		if ( ! class_exists( 'Scrolla_Dashboard' ) || ! apply_filters( 'scrolla_dashboard_aan', true ) ) {
+			wp_add_dashboard_widget( 'scrolla_welkom', class_exists( 'Scrolla_Klant' ) ? Scrolla_Klant::naam() : 'Welkom bij je website', [ $this, 'widget_welkom' ] );
+		}
 		if ( scrolla_is_scrolla_user() ) {
-			add_meta_box( 'scrolla_systeem', 'Systeemoverzicht', [ $this, 'widget_systeem' ], 'dashboard', 'side', 'high' );
+			add_meta_box( 'scrolla_systeem', 'Systeemoverzicht', [ $this, 'widget_systeem' ], 'dashboard', 'normal', 'high' );
 		}
 	}
 
@@ -137,7 +140,7 @@ class Scrolla_Beheer {
 		echo '<style>.sc-tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:4px 0 16px}
 		.sc-tegels a{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #e2e4e7;border-radius:10px;text-decoration:none;color:#1d2327;font-weight:600;transition:border-color .3s ease,background .3s ease}
 		.sc-tegels a:hover{border-color:' . esc_attr( $p ) . ';background:' . esc_attr( $zacht ) . '}.sc-tegels .dashicons{color:' . esc_attr( $p ) . ';font-size:22px;width:22px;height:22px}
-		.sc-recent{margin:0 0 16px}.sc-recent li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:6px 0;border-bottom:1px solid #f0f0f1}.sc-recent span{color:#787c82}
+		.sc-recent{margin:0 0 16px}.sc-recent li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:6px 0;border-bottom:1px solid #f0f0f1}.sc-recent span{color:#646970}
 		.sc-hulp{background:' . esc_attr( $zacht ) . ';border-radius:10px;padding:12px 16px;margin:0}</style>';
 		printf( '<p style="font-size:15px;margin-top:0">Hoi %s, wat wil je vandaag aanpassen?</p>', esc_html( $naam ) );
 		echo '<div class="sc-tegels">';
@@ -161,7 +164,7 @@ class Scrolla_Beheer {
 	}
 
 	/** Staat dit scherm in het menu van de huidige gebruiker (na rechten en Menu per rol)? */
-	private static function in_menu( string $slug ): bool {
+	public static function in_menu( string $slug ): bool {
 		global $menu, $submenu;
 		$want = html_entity_decode( $slug );
 		$base = str_starts_with( $want, 'admin.php?page=' ) ? substr( $want, 15 ) : $want;

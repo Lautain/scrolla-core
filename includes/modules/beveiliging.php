@@ -22,6 +22,15 @@ class Scrolla_Beveiliging {
 		// XML-RPC uit
 		add_filter( 'xmlrpc_enabled', '__return_false' );
 		add_filter( 'xmlrpc_methods', '__return_empty_array' );
+		// xmlrpc.php helemaal dicht: system.multicall en system.listMethods bleven anders bereikbaar.
+		// Toestaan per site (bijv. Jetpack): add_filter( 'scrolla_xmlrpc_toestaan', '__return_true' );
+		add_action( 'init', function () {
+			if ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST && ! apply_filters( 'scrolla_xmlrpc_toestaan', false ) ) {
+				status_header( 403 );
+				header( 'Content-Type: text/plain; charset=utf-8' );
+				exit( 'XML-RPC staat uit.' );
+			}
+		}, 0 );
 		add_filter( 'wp_headers', function ( $h ) {
 			unset( $h['X-Pingback'] );
 			return $h;

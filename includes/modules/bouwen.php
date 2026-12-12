@@ -71,6 +71,17 @@ class Scrolla_Bouwen {
 			return new WP_Error( 'geen_elementor', 'Elementor is niet actief.', [ 'status' => 400 ] );
 		}
 		$p     = $r->get_json_params();
+		// Bijwerken zonder titel, type of status: bestaande waarden houden (anders wordt een template een pagina "Zonder titel").
+		$oud = ! empty( $p['id'] ) ? get_post( (int) $p['id'] ) : null;
+		if ( $oud ) {
+			$p['title']  = $p['title'] ?? $oud->post_title;
+			$p['status'] = $p['status'] ?? $oud->post_status;
+			if ( empty( $p['type'] ) || 'keep' === $p['type'] ) {
+				$p['type'] = 'elementor_library' === $oud->post_type
+					? ( get_post_meta( $oud->ID, '_elementor_template_type', true ) ?: 'section' )
+					: ( 'post' === $oud->post_type ? 'post' : 'page' );
+			}
+		}
 		$type  = sanitize_key( $p['type'] ?? 'page' );
 		$data  = $p['data'] ?? [];
 		if ( ! is_array( $data ) ) {
@@ -78,6 +89,17 @@ class Scrolla_Bouwen {
 		}
 		$is_page   = in_array( $type, [ 'page', 'post' ], true );
 		$post_type = $is_page ? $type : 'elementor_library';
+		// Bestaande pagina's en berichttypes (bijv. rechtsgebied) nooit omzetten naar een Elementor-template.
+		$bestaand = ! empty( $p['id'] ) ? get_post( (int) $p['id'] ) : null;
+		if ( ! empty( $p['post_type'] ) && post_type_exists( sanitize_key( $p['post_type'] ) ) ) {
+			$post_type = sanitize_key( $p['post_type'] );
+		} elseif ( $bestaand ) {
+			$post_type = $bestaand->post_type;
+		}
+		if ( 'elementor_library' !== $post_type ) {
+			$is_page = true;
+			$type    = 'page' === $post_type ? 'wp-page' : 'wp-post';
+		}
 		$args      = [
 			'post_type'   => $post_type,
 			'post_title'  => sanitize_text_field( $p['title'] ?? 'Zonder titel' ),
@@ -97,7 +119,7 @@ class Scrolla_Bouwen {
 		}
 		$data = $this->ids( $data );
 		update_post_meta( $id, '_elementor_edit_mode', 'builder' );
-		update_post_meta( $id, '_elementor_template_type', $is_page ? 'wp-page' : $type );
+		update_post_meta( $id, '_elementor_template_type', $is_page ? ( in_array( $type, [ 'wp-page', 'wp-post' ], true ) ? $type : 'wp-page' ) : $type );
 		update_post_meta( $id, '_elementor_version', defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '' );
 		if ( defined( 'ELEMENTOR_PRO_VERSION' ) ) {
 			update_post_meta( $id, '_elementor_pro_version', ELEMENTOR_PRO_VERSION );
@@ -113,7 +135,17 @@ class Scrolla_Bouwen {
 			wp_set_object_terms( $id, $type, 'elementor_library_type' );
 		}
 		if ( isset( $p['conditions'] ) && class_exists( '\ElementorPro\Modules\ThemeBuilder\Module' ) ) {
-			\ElementorPro\Modules\ThemeBuilder\Module::instance()->get_conditions_manager()->save_conditions( $id, array_map( 'sanitize_text_field', (array) $p['conditions'] ) );
+			// Voorwaarden als tekst ("include/general", "include/singular/page/12") of als array; Elementor verwacht arrays.
+			$conds = [];
+			foreach ( (array) $p['conditions'] as $c ) {
+				if ( is_array( $c ) ) {
+					$conds[] = array_map( 'sanitize_text_field', $c );
+					continue;
+				}
+				$d       = explode( '/', sanitize_text_field( (string) $c ) );
+				$conds[] = [ 'type' => $d[0] ?? 'include', 'name' => $d[1] ?? 'general', 'sub_name' => $d[2] ?? '', 'sub_id' => $d[3] ?? '' ];
+			}
+			\ElementorPro\Modules\ThemeBuilder\Module::instance()->get_conditions_manager()->save_conditions( $id, $conds );
 		}
 		$this->clear_cache();
 		return [ 'id' => $id, 'link' => get_permalink( $id ), 'edit' => admin_url( 'post.php?post=' . $id . '&action=elementor' ), 'type' => $type ];
