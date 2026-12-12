@@ -29,7 +29,7 @@ require_once SCROLLA_CORE_DIR . 'includes/class-updater.php';
  * Berichttypes doen pas iets als Claude ze per project aanmaakt.
  */
 function scrolla_core_modules(): array {
-	return [ 'algemeen', 'huisstijl', 'beheer', 'login', 'mail', 'opschonen', 'beveiliging', 'media', 'menu', 'klant', 'onderhoud', 'updates', 'bouwen', 'types' ];
+	return [ 'algemeen', 'huisstijl', 'beheer', 'login', 'mail', 'opschonen', 'beveiliging', 'media', 'menu', 'klant', 'onderhoud', 'updates', 'bouwen', 'types', 'seo' ];
 }
 
 add_action( 'plugins_loaded', function () {
