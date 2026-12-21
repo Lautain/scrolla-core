@@ -58,7 +58,7 @@ class Scrolla_Herhaal {
 	}
 
 	public static function opmaak( string $v ): string {
-		return do_shortcode( wpautop( wp_kses_post( $v ) ) );
+		return do_shortcode( wpautop( wptexturize( wp_kses_post( $v ) ) ) );
 	}
 
 	private static function rijen( string $bron ): array {
