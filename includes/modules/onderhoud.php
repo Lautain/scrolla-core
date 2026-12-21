@@ -15,6 +15,10 @@ class Scrolla_Onderhoud {
 	public static function html( string $name, string $logo ): string {
 		$h     = class_exists( 'Scrolla_Huisstijl' ) ? Scrolla_Huisstijl::get() : null;
 		$k     = $h ? $h['kleur'] : [ 'primair' => '#1d1d1f', 'tekst' => '#1d1d1f', 'secundair' => '#50575e', 'achtergrond' => '#f6f7f9' ];
+		if ( $h ) { // tekst altijd leesbaar op de achtergrond
+			$k['tekst']     = Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['tekst'] ] );
+			$k['secundair'] = Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['secundair'], $k['tekst'] ] );
+		}
 		$font  = $h ? Scrolla_Huisstijl::font_stack( $h['font_body'] ) : 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 		$fkop  = $h ? Scrolla_Huisstijl::font_stack( $h['font_kop'] ) : $font;
 		$fcss  = $h ? Scrolla_Huisstijl::font_css_url( $h['font_body'] ) : '';

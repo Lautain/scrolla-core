@@ -54,8 +54,13 @@ class Scrolla_Mail {
 	}
 
 	public static function template( string $body, string $subject = '' ): string {
-		$h    = class_exists( 'Scrolla_Huisstijl' ) ? Scrolla_Huisstijl::get() : [ 'naam' => get_bloginfo( 'name' ), 'logo' => '', 'kleur' => [ 'primair' => '#1d1d1f', 'secundair' => '#50575e', 'tekst' => '#1d1d1f', 'accent' => '#2271b1' ], 'op_primair' => '#ffffff', 'radius' => '6px' ];
+		$h    = class_exists( 'Scrolla_Huisstijl' ) ? Scrolla_Huisstijl::get() : [ 'naam' => get_bloginfo( 'name' ), 'logo' => '', 'kleur' => [ 'primair' => '#1d1d1f', 'secundair' => '#50575e', 'tekst' => '#1d1d1f', 'accent' => '#2271b1' ], 'op_primair' => '#ffffff', 'radius' => '6px', 'radius_vlak' => '12px' ];
 		$k    = $h['kleur'];
+		if ( class_exists( 'Scrolla_Huisstijl' ) ) { // tekst en links altijd leesbaar op wit
+			$k['tekst']     = Scrolla_Huisstijl::tekst_op( '#ffffff', [ $k['tekst'] ] );
+			$k['link']      = Scrolla_Huisstijl::tekst_op( '#ffffff', [ $k['primair'], $k['tekst'] ] );
+			$k['secundair'] = Scrolla_Huisstijl::tekst_op( '#ffffff', [ $k['secundair'], $k['tekst'] ] );
+		}
 		$naam = esc_html( $h['naam'] );
 		$kop  = $h['logo']
 			? sprintf( '<img src="%s" alt="%s" width="180" style="display:block;width:180px;max-width:100%%;height:auto;border:0">', esc_url( $h['logo'] ), $naam )
@@ -72,7 +77,7 @@ class Scrolla_Mail {
 		}
 		$contact[] = sprintf( '<a href="%s" style="color:%s;text-decoration:none">%s</a>', esc_url( home_url( '/' ) ), esc_attr( $k['secundair'] ), esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ) );
 
-		$link  = 'color:' . $k['primair'] . ';text-decoration:underline';
+		$link  = 'color:' . ( $k['link'] ?? $k['primair'] ) . ';text-decoration:underline';
 		$body  = preg_replace( '/<a (?![^>]*style=)/i', '<a style="' . esc_attr( $link ) . '" ', $body );
 		$body  = preg_replace( '/<p(?=[\s>])(?![^>]*style=)/i', '<p style="margin:0 0 16px"', $body );
 		$body  = preg_replace( '/<table(?=[\s>])(?![^>]*style=)/i', '<table style="border-collapse:collapse;width:100%"', $body );
@@ -85,7 +90,7 @@ class Scrolla_Mail {
 		return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>' . esc_html( $subject ?: $h['naam'] ) . '</title></head>'
 			. '<body style="margin:0;padding:0;background:#f4f4f5;-webkit-text-size-adjust:100%">'
 			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5"><tr><td align="center" style="padding:32px 16px">'
-			. '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:' . esc_attr( $h['radius'] ) . ';overflow:hidden">'
+			. '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:' . esc_attr( $h['radius_vlak'] ) . ';overflow:hidden">'
 			. '<tr><td style="height:4px;line-height:4px;font-size:0;background:' . esc_attr( $k['primair'] ) . '">&nbsp;</td></tr>'
 			. '<tr><td style="padding:28px 32px 8px">' . $kop . '</td></tr>'
 			. '<tr><td style="padding:16px 32px 24px;font-size:15px;line-height:150%;color:' . esc_attr( $k['tekst'] ) . ';mso-line-height-rule:exactly">' . $body . '</td></tr>'

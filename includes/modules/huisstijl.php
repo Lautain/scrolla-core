@@ -58,6 +58,10 @@ class Scrolla_Huisstijl {
 		$radius = $kit['button_border_radius'] ?? null;
 		$radius = is_array( $radius ) && '' !== ( $radius['top'] ?? '' ) ? (float) $radius['top'] . ( $radius['unit'] ?? 'px' ) : '6px';
 
+		if ( str_ends_with( $radius, '%' ) && (float) $radius >= 50 ) {
+			$radius = '999px'; // 50% is op een brede knop een ovaal, bedoeld is een pil
+		}
+
 		$naam = class_exists( 'Scrolla_Algemeen' ) ? Scrolla_Algemeen::value( 'bedrijfsnaam' ) : '';
 
 		self::$cache = [
@@ -68,6 +72,8 @@ class Scrolla_Huisstijl {
 			'font_kop'   => $font_kop,
 			'font_body'  => $font_body ?: $font_kop,
 			'radius'     => $radius,
+			'radius_vlak' => self::begrens( $radius, 20, 2 ),
+			'radius_veld' => self::begrens( $radius, 12 ),
 		];
 		return self::$cache;
 	}
@@ -143,6 +149,41 @@ class Scrolla_Huisstijl {
 		};
 		$l = $lum( self::rgb( $hex ) );
 		return ( 1.05 / ( $l + 0.05 ) ) >= ( ( $l + 0.05 ) / 0.05 ) ? '#ffffff' : '#1d1d1f';
+	}
+
+	/** Contrastverhouding tussen twee kleuren (WCAG, 1 tot 21). */
+	public static function ratio( string $a, string $b ): float {
+		$lum = function ( string $hex ): float {
+			$c = array_map( function ( $v ) {
+				$v /= 255;
+				return $v <= 0.03928 ? $v / 12.92 : ( ( $v + 0.055 ) / 1.055 ) ** 2.4;
+			}, self::rgb( $hex ) );
+			return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+		};
+		$l1 = $lum( $a );
+		$l2 = $lum( $b );
+		return ( max( $l1, $l2 ) + 0.05 ) / ( min( $l1, $l2 ) + 0.05 );
+	}
+
+	/** De eerste kleur uit de huisstijl die als tekst leesbaar is op $bg (WCAG AA), anders wit of bijna-zwart. */
+	public static function tekst_op( string $bg, array $keuzes ): string {
+		foreach ( $keuzes as $c ) {
+			if ( self::is_kleur( $c ) && self::ratio( $c, $bg ) >= 4.5 ) {
+				return $c;
+			}
+		}
+		return self::contrast( $bg );
+	}
+
+	/** Knopradius begrenzen voor vlakken en velden: bij pilknoppen (5em, 50px, 50%) wordt een kaart anders een ovaal. */
+	public static function begrens( string $radius, float $max, float $factor = 1 ): string {
+		$n  = (float) $radius;
+		$px = match ( true ) {
+			str_ends_with( $radius, 'px' )                                      => $n,
+			str_ends_with( $radius, 'em' )                                      => $n * 16, // em en rem
+			default                                                             => $n > 0 ? $max : 0,
+		};
+		return round( min( $px * $factor, $max ), 1 ) . 'px';
 	}
 
 	public function __construct() {
