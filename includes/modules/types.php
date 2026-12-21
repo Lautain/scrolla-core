@@ -1,6 +1,6 @@
 <?php
 /**
- * Module Berichttypes en velden: bewust eenvoudig (geen repeaters of relaties).
+ * Module Berichttypes en velden: bewust eenvoudig (geen relaties of query-bouwer).
  * Claude maakt de berichttypes per project aan via REST (POST /wp-json/scrolla/v1/types { config }), in dit formaat:
  *
  *   dienst | Dienst | Diensten | diensten | dashicons-hammer | archief, categorieen
@@ -13,33 +13,76 @@
  *   project | Project | Projecten | projecten | dashicons-format-gallery
  *     fotos | Projectfoto's | gallery
  *
- * Opties: archief, categorieen, intern (alleen beheer: geen eigen pagina's, niet in zoeken of sitemap).
- * Veldtypes: text, textarea, url, image, gallery (kommagescheiden bijlage-ID's), number, date, bool.
+ * Vervanging van JetEngine (zelfde namen, slugs en meta keys, dus URL's en inhoud blijven staan):
+ *
+ *   kennisbank | Artikel | Kennisbank | kennisbank | dashicons-book | archief, geen-editor, taxonomie=soort-artikel:Soort artikel
+ *     content_van_het_artikel | Content | html
+ *     kennisbank_faq | FAQ | repeater
+ *       kennisbank_vraag | Vraag | text
+ *       kennisbank_antwoord | Antwoord | html
+ *   @velden 12,34 | Slidercontent            velden op bestaande berichten of pagina's (ID's)
+ *     titel_slider | Titel | text
+ *   @optie faq | FAQ | dashicons-editor-help optiepagina, opgeslagen in de optie "faq"
+ *     vragen | Vragen | repeater
+ *       categorie | Categorie | keuzes | populair:Populair; algemeen:Algemeen
+ *
+ * Subvelden van een repeater springen dieper in dan de repeater zelf. Registreert JetEngine een type al,
+ * dan doet deze module daar niets mee: beide kunnen tijdens een overgang naast elkaar staan.
+ *
+ * Opties: archief, categorieen, geen-editor, taxonomie=naam:Label (eigen taxonomie), intern (alleen beheer: geen eigen pagina's, niet in zoeken of sitemap).
+ * Veldtypes: text, textarea, url, image, gallery (kommagescheiden bijlage-ID's), number, date, bool, html, keuzes, repeater.
  * Velden zijn in Elementor beschikbaar als dynamic tags (groep Scrolla) en als post meta.
  */
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/herhaal.php';
+
 class Scrolla_Types {
 
 	const OPTION = 'scrolla_types_config';
-	const TYPES  = [ 'text', 'textarea', 'url', 'image', 'gallery', 'number', 'date', 'bool' ];
+	const TYPES  = [ 'text', 'textarea', 'url', 'image', 'gallery', 'number', 'date', 'bool', 'html', 'keuzes', 'repeater' ];
 
 	public static function parse( string $config ): array {
 		$types = [];
 		$cur   = null;
+		$rep   = null; // actieve repeater: [ sleutel, inspringing ]
 		foreach ( preg_split( '/\r?\n/', $config ) as $line ) {
 			if ( '' === trim( $line ) || str_starts_with( trim( $line ), '#' ) ) {
 				continue;
 			}
 			$p = array_map( 'trim', explode( '|', trim( $line ) ) );
-			if ( ! preg_match( '/^\s/', $line ) ) { // berichttype
+			if ( preg_match( '/^@(velden|optie)\s+(.+)$/', $p[0], $m ) ) { // velden op bestaande berichten, of optiepagina
+				$rep  = null;
+				$ids  = 'velden' === $m[1] ? wp_parse_id_list( $m[2] ) : [];
+				$slug = 'optie' === $m[1] ? sanitize_key( $m[2] ) : '';
+				if ( ! $ids && ! $slug ) {
+					$cur = null;
+					continue;
+				}
+				$cur           = '@' . ( $slug ?: implode( '-', $ids ) );
+				$types[ $cur ] = [
+					'soort' => $m[1], 'enkelvoud' => $p[1] ?? $m[2], 'meervoud' => $p[1] ?? $m[2], 'icon' => $p[2] ?? 'dashicons-admin-generic',
+					'optie' => $slug, 'ids' => $ids, 'velden' => [],
+				];
+			} elseif ( ! preg_match( '/^\s/', $line ) ) { // berichttype
+				$rep = null;
+				$cur = null;
 				$key = sanitize_key( $p[0] );
 				if ( ! $key || strlen( $key ) > 20 ) {
 					continue;
 				}
 				$opts          = array_map( 'trim', explode( ',', strtolower( $p[5] ?? '' ) ) );
+				$tax = '';
+				foreach ( explode( ',', $p[5] ?? '' ) as $o ) {
+					if ( preg_match( '/^\s*taxonomie\s*=\s*(.+)$/i', $o, $m ) ) {
+						$tax = trim( $m[1] );
+					}
+				}
 				$types[ $key ] = [
+					'soort'       => 'type',
+					'editor'      => ! in_array( 'geen-editor', $opts, true ),
+					'taxonomie'   => $tax,
 					'enkelvoud'   => $p[1] ?? ucfirst( $key ),
 					'meervoud'    => $p[2] ?? ucfirst( $key ),
 					'slug'        => sanitize_title( $p[3] ?? $key ),
@@ -53,9 +96,29 @@ class Scrolla_Types {
 			} elseif ( $cur ) { // veld
 				$fk = sanitize_key( $p[0] );
 				$ft = in_array( $p[2] ?? '', self::TYPES, true ) ? $p[2] : 'text';
-				if ( $fk ) {
-					$types[ $cur ]['velden'][ $fk ] = [ 'label' => $p[1] ?? $fk, 'type' => $ft ];
+				if ( ! $fk ) {
+					continue;
 				}
+				$inspr = strlen( $line ) - strlen( ltrim( $line ) );
+				$veld  = [ 'label' => $p[1] ?? $fk, 'type' => $ft ];
+				if ( 'keuzes' === $ft ) {
+					$veld['keuzes'] = [];
+					foreach ( array_filter( array_map( 'trim', explode( ';', $p[3] ?? '' ) ) ) as $k ) {
+						[ $waarde, $label ]                     = array_pad( array_map( 'trim', explode( ':', $k, 2 ) ), 2, '' );
+						$veld['keuzes'][ sanitize_key( $waarde ) ] = $label ?: $waarde;
+					}
+				}
+				if ( $rep && $inspr > $rep[1] ) {
+					if ( 'repeater' !== $ft ) { // een repeater in een repeater ondersteunen we niet
+						$types[ $cur ]['velden'][ $rep[0] ]['velden'][ $fk ] = $veld;
+					}
+					continue;
+				}
+				$rep = 'repeater' === $ft ? [ $fk, $inspr ] : null;
+				if ( $rep ) {
+					$veld['velden'] = [];
+				}
+				$types[ $cur ]['velden'][ $fk ] = $veld;
 			}
 		}
 		return $types;
@@ -70,6 +133,9 @@ class Scrolla_Types {
 	public static function all_fields(): array {
 		$out = [];
 		foreach ( self::config() as $pt => $t ) {
+			if ( 'optie' === $t['soort'] ) {
+				continue; // staat niet in post meta
+			}
 			foreach ( $t['velden'] as $k => $f ) {
 				$out[ $k ] = $f + [ 'post_type' => $pt, 'post_type_label' => $t['enkelvoud'] ];
 			}
@@ -77,13 +143,18 @@ class Scrolla_Types {
 		return $out;
 	}
 
+	/** Alleen echte berichttypes (dus zonder @velden en @optie). */
+	public static function posttypes(): array {
+		return array_filter( self::config(), fn( $t ) => 'type' === $t['soort'] );
+	}
+
 	public function __construct() {
-		add_action( 'init', [ $this, 'register' ] );
+		add_action( 'init', [ $this, 'register' ], 11 ); // na JetEngine, zodat een bestaand type herkend wordt
 		add_action( 'add_meta_boxes', [ $this, 'metaboxes' ] );
 		add_action( 'save_post', [ $this, 'save_meta' ], 10, 2 );
 		add_action( 'admin_enqueue_scripts', function () {
 			$s = get_current_screen();
-			if ( $s && isset( self::config()[ $s->post_type ] ) ) {
+			if ( $s && ( isset( self::posttypes()[ $s->post_type ] ) || 'page' === $s->post_type ) ) {
 				wp_enqueue_script( 'jquery-ui-sortable' );
 			}
 		} );
@@ -92,7 +163,10 @@ class Scrolla_Types {
 	}
 
 	public function register(): void {
-		foreach ( self::config() as $key => $t ) {
+		foreach ( self::posttypes() as $key => $t ) {
+			if ( post_type_exists( $key ) ) {
+				continue;
+			}
 			register_post_type( $key, [
 				'labels'        => [
 					'name' => $t['meervoud'], 'singular_name' => $t['enkelvoud'], 'add_new' => 'Nieuwe ' . strtolower( $t['enkelvoud'] ),
@@ -109,7 +183,7 @@ class Scrolla_Types {
 				'menu_icon'           => $t['icon'],
 				'menu_position'       => 21,
 				// custom-fields: zonder deze ondersteuning negeert de REST-API de velden (meta) bij opslaan.
-				'supports'            => [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes', 'revisions', 'custom-fields' ],
+				'supports'            => array_merge( $t['editor'] ? [ 'editor' ] : [], [ 'title', 'thumbnail', 'excerpt', 'page-attributes', 'revisions', 'custom-fields' ] ),
 				'show_in_rest'        => true,
 			] );
 			if ( $t['categorieen'] ) {
@@ -121,13 +195,29 @@ class Scrolla_Types {
 					'rewrite'           => [ 'slug' => $t['slug'] . '-categorie', 'with_front' => false ],
 				] );
 			}
+			if ( $t['taxonomie'] ) {
+				[ $tx, $label ] = array_pad( array_map( 'trim', explode( ':', $t['taxonomie'], 2 ) ), 2, '' );
+				$tx             = sanitize_key( $tx );
+				if ( $tx && ! taxonomy_exists( $tx ) ) {
+					register_taxonomy( $tx, $key, [
+						'labels'            => [ 'name' => $label ?: $tx, 'singular_name' => $label ?: $tx ],
+						'hierarchical'      => true,
+						'show_admin_column' => true,
+						'show_in_rest'      => true,
+						'rewrite'           => [ 'slug' => $tx, 'with_front' => false ],
+					] );
+				}
+			}
 			foreach ( $t['velden'] as $fk => $f ) {
+				if ( in_array( $f['type'], [ 'repeater', 'keuzes' ], true ) ) {
+					continue; // lijsten: niet als enkelvoudige waarde in REST
+				}
 				register_post_meta( $key, $fk, [ 'single' => true, 'type' => in_array( $f['type'], [ 'image', 'number' ], true ) ? 'number' : 'string', 'show_in_rest' => true ] );
 			}
 		}
 		// Elementor mag deze types bewerken.
 		$support = (array) get_option( 'elementor_cpt_support', [ 'page', 'post' ] );
-		$want    = array_values( array_unique( array_merge( $support, array_keys( self::config() ) ) ) );
+		$want    = array_values( array_unique( array_merge( $support, array_keys( self::posttypes() ) ) ) );
 		if ( $want !== $support ) {
 			update_option( 'elementor_cpt_support', $want );
 		}
@@ -143,11 +233,29 @@ class Scrolla_Types {
 	}
 
 	public function metaboxes(): void {
+		global $post;
+		if ( class_exists( 'Jet_Engine' ) ) {
+			return; // JetEngine toont deze velden nog zelf
+		}
 		foreach ( self::config() as $key => $t ) {
-			if ( $t['velden'] ) {
+			if ( 'velden' === $t['soort'] && $post && in_array( (int) $post->ID, $t['ids'], true ) ) {
+				add_meta_box( 'scrolla-velden', $t['enkelvoud'], [ $this, 'metabox' ], $post->post_type, 'normal', 'high', $t['velden'] );
+			}
+			if ( 'type' === $t['soort'] && $t['velden'] ) {
 				add_meta_box( 'scrolla-velden', 'Gegevens', [ $this, 'metabox' ], $key, 'normal', 'high', $t['velden'] );
 			}
 		}
+	}
+
+	/** Velden van dit bericht: van het berichttype, of van een @velden-groep met dit ID. */
+	private static function velden_van( $post ): array {
+		$out = self::posttypes()[ $post->post_type ]['velden'] ?? [];
+		foreach ( self::config() as $t ) {
+			if ( 'velden' === $t['soort'] && in_array( (int) $post->ID, $t['ids'], true ) ) {
+				$out += $t['velden'];
+			}
+		}
+		return $out;
 	}
 
 	public function metabox( $post, $box ): void {
@@ -157,6 +265,15 @@ class Scrolla_Types {
 		foreach ( $box['args'] as $k => $f ) {
 			$v    = get_post_meta( $post->ID, $k, true );
 			$name = 'scrolla_veld[' . esc_attr( $k ) . ']';
+			if ( in_array( $f['type'], [ 'html', 'keuzes', 'repeater' ], true ) ) {
+				printf( '<tr><th><label>%s</label></th><td>', esc_html( $f['label'] ) );
+				Scrolla_Herhaal::veld( $f, $name, $v );
+				echo '</td></tr>';
+				continue;
+			}
+			if ( 'image' === $f['type'] ) {
+				$v = Scrolla_Herhaal::beeld_id( $v );
+			}
 			switch ( $f['type'] ) {
 				case 'textarea':
 					$in = sprintf( '<textarea name="%s" rows="4" class="large-text">%s</textarea>', $name, esc_textarea( $v ) );
@@ -207,9 +324,16 @@ class Scrolla_Types {
 		if ( ! isset( $_POST['scrolla_velden_nonce'] ) || ! wp_verify_nonce( $_POST['scrolla_velden_nonce'], 'scrolla_velden' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		$fields = self::config()[ $post->post_type ]['velden'] ?? [];
+		$fields = self::velden_van( $post );
 		foreach ( $fields as $k => $f ) {
 			$raw = wp_unslash( $_POST['scrolla_veld'][ $k ] ?? '' );
+			if ( in_array( $f['type'], [ 'html', 'keuzes', 'repeater' ], true ) ) {
+				$v = Scrolla_Herhaal::schoon( $f, $raw );
+				// update_post_meta haalt slashes weg, dus eerst toevoegen (belangrijk voor opgemaakte tekst).
+				$v ? update_post_meta( $post_id, $k, wp_slash( $v ) ) : delete_post_meta( $post_id, $k );
+				continue;
+			}
+			$raw = is_string( $raw ) ? $raw : '';
 			$v   = match ( $f['type'] ) {
 				'url'      => esc_url_raw( $raw ),
 				'image'    => absint( $raw ) ?: '',
