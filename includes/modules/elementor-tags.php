@@ -117,4 +117,18 @@ if ( class_exists( 'Scrolla_Types' ) && ! class_exists( 'Scrolla_Tag_Veld_Tekst'
 			return $id ? [ 'id' => $id, 'url' => (string) wp_get_attachment_image_url( $id, 'full' ) ] : [];
 		}
 	}
+
+	class Scrolla_Tag_Veld_Galerij extends Data_Tag {
+		use Scrolla_Veld_Controls;
+		public function get_name() { return 'scrolla-veld-galerij'; }
+		public function get_title() { return 'Veld (galerij)'; }
+		public function get_group() { return 'scrolla'; }
+		public function get_categories() { return [ TagsModule::GALLERY_CATEGORY ]; }
+		protected function register_controls() {
+			$this->add_control( 'veld', [ 'label' => 'Veld', 'type' => Controls_Manager::SELECT, 'options' => $this->veld_opties( [ 'gallery' ] ) ] );
+		}
+		public function get_value( array $options = [] ) {
+			return array_map( fn( $id ) => [ 'id' => $id ], Scrolla_Types::ids( $this->veld_waarde() ) );
+		}
+	}
 }

@@ -16,7 +16,7 @@ class Scrolla_Media {
 		add_filter( 'big_image_size_threshold', fn() => (int) $s['media_max'] );
 		add_filter( 'wp_handle_upload', [ $this, 'convert' ] );
 		add_filter( 'wp_handle_sideload', [ $this, 'convert' ] );
-		add_filter( 'image_editor_output_format', [ $this, 'output_format' ] );
+		add_filter( 'image_editor_output_format', [ $this, 'output_format' ], 10, 2 );
 		add_filter( 'wp_editor_set_quality', fn( $q, $mime = '' ) => in_array( $mime, [ 'image/webp', 'image/jpeg' ], true ) ? (int) $s['media_quality'] : $q, 10, 2 );
 		add_filter( 'wp_revisions_to_keep', fn() => (int) $s['revisions'] );
 		add_filter( 'heartbeat_settings', function ( $set ) {
@@ -34,7 +34,10 @@ class Scrolla_Media {
 		return (bool) preg_match( '/-nr\.(jpe?g|png)$/i', $file );
 	}
 
-	public function output_format( $formats ) {
+	public function output_format( $formats, $filename = '' ) {
+		if ( $filename && $this->skip( (string) $filename ) ) {
+			return $formats; // -nr: origineel formaat houden (ook de tussenformaten)
+		}
 		$formats['image/jpeg'] = 'image/webp';
 		$formats['image/png']  = 'image/webp';
 		return $formats;

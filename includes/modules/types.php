@@ -9,8 +9,12 @@
  *   vacature | Vacature | Vacatures | vacatures | dashicons-id | archief
  *     uren | Uren per week | number
  *     sluitingsdatum | Sluitingsdatum | date
+ *   review | Review | Reviews | reviews | dashicons-star-filled | intern
+ *   project | Project | Projecten | projecten | dashicons-format-gallery
+ *     fotos | Projectfoto's | gallery
  *
- * Veldtypes: text, textarea, url, image, number, date, bool.
+ * Opties: archief, categorieen, intern (alleen beheer: geen eigen pagina's, niet in zoeken of sitemap).
+ * Veldtypes: text, textarea, url, image, gallery (kommagescheiden bijlage-ID's), number, date, bool.
  * Velden zijn in Elementor beschikbaar als dynamic tags (groep Scrolla) en als post meta.
  */
 
@@ -19,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 class Scrolla_Types {
 
 	const OPTION = 'scrolla_types_config';
-	const TYPES  = [ 'text', 'textarea', 'url', 'image', 'number', 'date', 'bool' ];
+	const TYPES  = [ 'text', 'textarea', 'url', 'image', 'gallery', 'number', 'date', 'bool' ];
 
 	public static function parse( string $config ): array {
 		$types = [];
@@ -42,6 +46,7 @@ class Scrolla_Types {
 					'icon'        => $p[4] ?? 'dashicons-admin-post',
 					'archief'     => in_array( 'archief', $opts, true ),
 					'categorieen' => in_array( 'categorieen', $opts, true ) || in_array( 'categorieën', $opts, true ),
+					'intern'      => in_array( 'intern', $opts, true ),
 					'velden'      => [],
 				];
 				$cur = $key;
@@ -76,6 +81,12 @@ class Scrolla_Types {
 		add_action( 'init', [ $this, 'register' ] );
 		add_action( 'add_meta_boxes', [ $this, 'metaboxes' ] );
 		add_action( 'save_post', [ $this, 'save_meta' ], 10, 2 );
+		add_action( 'admin_enqueue_scripts', function () {
+			$s = get_current_screen();
+			if ( $s && isset( self::config()[ $s->post_type ] ) ) {
+				wp_enqueue_script( 'jquery-ui-sortable' );
+			}
+		} );
 		add_action( 'rest_api_init', [ $this, 'rest' ] );
 		add_action( 'elementor/dynamic_tags/register', [ $this, 'register_tags' ], 20 );
 	}
@@ -88,13 +99,18 @@ class Scrolla_Types {
 					'add_new_item' => 'Nieuwe ' . strtolower( $t['enkelvoud'] ), 'edit_item' => $t['enkelvoud'] . ' bewerken',
 					'all_items' => 'Alle ' . strtolower( $t['meervoud'] ), 'search_items' => 'Zoeken', 'not_found' => 'Niets gevonden',
 				],
-				'public'        => true,
-				'has_archive'   => $t['archief'] ? $t['slug'] : false,
-				'rewrite'       => [ 'slug' => $t['slug'], 'with_front' => false ],
-				'menu_icon'     => $t['icon'],
-				'menu_position' => 21,
-				'supports'      => [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes', 'revisions' ],
-				'show_in_rest'  => true,
+				'public'              => ! $t['intern'],
+				'publicly_queryable'  => ! $t['intern'],
+				'exclude_from_search' => $t['intern'],
+				'show_ui'             => true,
+				'show_in_nav_menus'   => ! $t['intern'],
+				'has_archive'         => $t['archief'] && ! $t['intern'] ? $t['slug'] : false,
+				'rewrite'             => $t['intern'] ? false : [ 'slug' => $t['slug'], 'with_front' => false ],
+				'menu_icon'           => $t['icon'],
+				'menu_position'       => 21,
+				// custom-fields: zonder deze ondersteuning negeert de REST-API de velden (meta) bij opslaan.
+				'supports'            => [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes', 'revisions', 'custom-fields' ],
+				'show_in_rest'        => true,
 			] );
 			if ( $t['categorieen'] ) {
 				register_taxonomy( $key . '_cat', $key, [
@@ -121,6 +137,11 @@ class Scrolla_Types {
 		}
 	}
 
+	/** Kommagescheiden bijlage-ID's naar een schone lijst. */
+	public static function ids( string $v ): array {
+		return array_values( array_filter( array_map( 'absint', explode( ',', $v ) ) ) );
+	}
+
 	public function metaboxes(): void {
 		foreach ( self::config() as $key => $t ) {
 			if ( $t['velden'] ) {
@@ -143,6 +164,13 @@ class Scrolla_Types {
 				case 'bool':
 					$in = sprintf( '<label><input type="checkbox" name="%s" value="1" %s> Ja</label>', $name, checked( (bool) $v, true, false ) );
 					break;
+				case 'gallery':
+					$items = '';
+					foreach ( self::ids( (string) $v ) as $gid ) {
+						$items .= sprintf( '<li data-id="%1$d"><img src="%2$s"><button type="button" class="button-link sc-gal-weg" aria-label="Verwijderen">&times;</button></li>', $gid, esc_url( (string) wp_get_attachment_image_url( $gid, 'thumbnail' ) ) );
+					}
+					$in = sprintf( '<div class="sc-gal"><ul>%1$s</ul><input type="hidden" name="%2$s" value="%3$s"><button type="button" class="button sc-gal-kies">Foto\'s toevoegen</button> <span class="description">Sleep om de volgorde te wijzigen.</span></div>', $items, $name, esc_attr( implode( ',', self::ids( (string) $v ) ) ) );
+					break;
 				case 'image':
 					$src = $v ? wp_get_attachment_image_url( (int) $v, 'thumbnail' ) : '';
 					$in  = sprintf(
@@ -158,8 +186,15 @@ class Scrolla_Types {
 		}
 		echo '</table>';
 		?>
+		<style>.sc-gal ul{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.sc-gal li{position:relative;cursor:move;margin:0}.sc-gal img{width:96px;height:96px;object-fit:cover;display:block}.sc-gal .sc-gal-weg{position:absolute;top:2px;right:4px;color:#fff;text-shadow:0 0 3px #000;text-decoration:none}</style>
 		<script>
 		jQuery(function($){
+			$('.sc-gal ul').each(function(){var $u=$(this),$i=$u.siblings('input');function sync(){$i.val($u.children().map(function(){return $(this).data('id');}).get().join(','));}
+				if($u.sortable){$u.sortable({update:sync});}
+				$u.on('click','.sc-gal-weg',function(e){e.preventDefault();$(this).closest('li').remove();sync();});
+				$u.siblings('.sc-gal-kies').on('click',function(e){e.preventDefault();var f=wp.media({title:'Foto\'s',multiple:'add',library:{type:'image'}});
+					f.on('select',function(){f.state().get('selection').each(function(a){a=a.toJSON();var t=(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail.url:a.url);$u.append('<li data-id="'+a.id+'"><img src="'+t+'"><button type="button" class="button-link sc-gal-weg">&times;</button></li>');});sync();});f.open();});
+			});
 			$(document).on('click','.sc-img-kies',function(e){e.preventDefault();var w=$(this).closest('.sc-img'),f=wp.media({title:'Kies afbeelding',multiple:false,library:{type:'image'}});
 				f.on('select',function(){var a=f.state().get('selection').first().toJSON();w.find('input').val(a.id);w.find('img').attr('src',(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail.url:a.url)).show();});f.open();});
 			$(document).on('click','.sc-img-weg',function(e){e.preventDefault();var w=$(this).closest('.sc-img');w.find('input').val('');w.find('img').hide();});
@@ -178,6 +213,7 @@ class Scrolla_Types {
 			$v   = match ( $f['type'] ) {
 				'url'      => esc_url_raw( $raw ),
 				'image'    => absint( $raw ) ?: '',
+				'gallery'  => implode( ',', self::ids( $raw ) ),
 				'number'   => is_numeric( $raw ) ? $raw + 0 : '',
 				'bool'     => $raw ? '1' : '',
 				'textarea' => sanitize_textarea_field( $raw ),
@@ -209,6 +245,7 @@ class Scrolla_Types {
 		$manager->register( new Scrolla_Tag_Veld_Tekst() );
 		$manager->register( new Scrolla_Tag_Veld_Link() );
 		$manager->register( new Scrolla_Tag_Veld_Afbeelding() );
+		$manager->register( new Scrolla_Tag_Veld_Galerij() );
 	}
 }
 
