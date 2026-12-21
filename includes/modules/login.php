@@ -38,28 +38,31 @@ class Scrolla_Login {
 		if ( $h['font_kop'] && $h['font_kop'] !== $h['font_body'] && ( $f2 = Scrolla_Huisstijl::font_css_url( $h['font_kop'] ) ) ) {
 			wp_enqueue_style( 'scrolla-login-font-kop', $f2, [], null );
 		}
+		$link = Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['secundair'], $k['tekst'] ] );
+		$hover = Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['primair'], $k['tekst'] ] );
+		$label = Scrolla_Huisstijl::tekst_op( '#ffffff', [ $k['tekst'] ] );
 		$logo = $h['logo']
 			? sprintf( 'background-image:url("%s");background-size:contain;background-position:center;width:100%%;max-width:240px;height:80px;', esc_url( $h['logo'] ) )
-			: sprintf( 'background:none;text-indent:0;width:auto;height:auto;font-size:24px;font-weight:700;color:%s;font-family:%s;', esc_attr( $k['tekst'] ), Scrolla_Huisstijl::font_stack( $h['font_kop'] ) );
+			: sprintf( 'background:none;text-indent:0;width:auto;height:auto;font-size:24px;font-weight:700;color:%s;font-family:%s;', esc_attr( Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['tekst'] ] ) ), Scrolla_Huisstijl::font_stack( $h['font_kop'] ) );
 		$css = '
 		body.login{background:' . $k['achtergrond'] . ';font-family:' . Scrolla_Huisstijl::font_stack( $h['font_body'] ) . ';color:' . $k['tekst'] . ';display:flex;flex-direction:column;justify-content:center;min-height:100vh}
 		#login{width:min(380px,92vw);padding:0;margin:0 auto}
 		.login h1{margin-bottom:28px}
 		.login h1 a{' . $logo . 'margin:0 auto;outline:none;box-shadow:none}
-		.login form{border:0;border-radius:calc(' . $h['radius'] . ' * 2);box-shadow:0 12px 40px rgba(0,0,0,.08);padding:32px 28px;margin-top:0}
-		.login label{font-size:14px;font-weight:600;color:' . $k['tekst'] . '}
-		.login input[type=text],.login input[type=password],.login input[type=email]{border:1px solid ' . Scrolla_Huisstijl::mix( $k['tekst'], '#ffffff', 0.8 ) . ';border-radius:' . $h['radius'] . ';padding:8px 12px;font-size:16px;box-shadow:none;transition:border-color .3s ease}
+		.login form{border:0;border-radius:' . $h['radius_vlak'] . ';box-shadow:0 12px 40px rgba(0,0,0,.08);padding:32px 28px;margin-top:0}
+		.login label{font-size:14px;font-weight:600;color:' . $label . '}
+		.login input[type=text],.login input[type=password],.login input[type=email]{border:1px solid ' . Scrolla_Huisstijl::mix( $label, '#ffffff', 0.55 ) . ';border-radius:' . $h['radius_veld'] . ';padding:8px 12px;font-size:16px;box-shadow:none;transition:border-color .3s ease}
 		.login input[type=text]:focus,.login input[type=password]:focus,.login input[type=email]:focus{border-color:' . $k['primair'] . ';box-shadow:0 0 0 1px ' . $k['primair'] . '}
-		.login .button.wp-hide-pw .dashicons{color:' . $k['secundair'] . '}
+		.login .button.wp-hide-pw .dashicons{color:' . Scrolla_Huisstijl::tekst_op( '#ffffff', [ $k['secundair'], $k['tekst'] ] ) . '}
 		.wp-core-ui .button-primary{background:' . $k['primair'] . ';border-color:' . $k['primair'] . ';color:' . $h['op_primair'] . ';border-radius:' . $h['radius'] . ';padding:4px 20px;font-weight:600;text-shadow:none;box-shadow:none;transition:background .3s ease,border-color .3s ease}
 		.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . Scrolla_Huisstijl::mix( $k['primair'], '#000000', 0.15 ) . ';border-color:' . Scrolla_Huisstijl::mix( $k['primair'], '#000000', 0.15 ) . ';color:' . $h['op_primair'] . ';box-shadow:none}
 		.login input[type=checkbox]:checked::before{filter:none}.login input[type=checkbox]:focus{border-color:' . $k['primair'] . ';box-shadow:0 0 0 1px ' . $k['primair'] . '}
 		.login #nav,.login #backtoblog{text-align:center;padding:0;margin:16px 0 0}
-		.login #nav a,.login #backtoblog a,.login .privacy-policy-link{color:' . $k['secundair'] . ';transition:color .3s ease}
-		.login #nav a:hover,.login #backtoblog a:hover,.login .privacy-policy-link:hover{color:' . $k['primair'] . '}
-		.login .message,.login .notice,.login .success{border-radius:' . $h['radius'] . ';border-left-color:' . $k['primair'] . ';box-shadow:none}
+		.login #nav a,.login #backtoblog a,.login .privacy-policy-link{color:' . $link . ';transition:color .3s ease}
+		.login #nav a:hover,.login #backtoblog a:hover,.login .privacy-policy-link:hover{color:' . $hover . '}
+		.login .message,.login .notice,.login .success{border-radius:' . $h['radius_veld'] . ';border-left-color:' . $k['primair'] . ';box-shadow:none}
 		.login #login_error{border-left-color:#d63638}
-		.sc-door{text-align:center;font-size:12px;color:' . $k['secundair'] . ';margin:32px 0 0}.sc-door a{color:inherit}
+		.sc-door{text-align:center;font-size:12px;color:' . $link . ';margin:32px 0 0}.sc-door a{color:inherit}
 		';
 		wp_register_style( 'scrolla-login', false, [], SCROLLA_CORE_VERSION );
 		wp_enqueue_style( 'scrolla-login' );
@@ -73,6 +76,9 @@ class Scrolla_Login {
 	public function labels( $t, $text, $domain ) {
 		if ( 'default' === $domain && 'Username or Email Address' === $text ) {
 			return 'Gebruikersnaam';
+		}
+		if ( 'default' === $domain && 'Log In' === $text && 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) ) {
+			return 'Inloggen';
 		}
 		return $t;
 	}
