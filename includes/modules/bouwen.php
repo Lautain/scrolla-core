@@ -72,6 +72,12 @@ class Scrolla_Bouwen {
 		}
 		$p     = $r->get_json_params();
 		$type  = sanitize_key( $p['type'] ?? 'page' );
+		// GET /elementor/document geeft het Elementor-type terug (wp-page, wp-post); dat moet ook weer werken als invoer.
+		$type  = [ 'wp-page' => 'page', 'wp-post' => 'post' ][ $type ] ?? $type;
+		// Bij een bestaand document nooit het berichttype wijzigen (anders wordt een pagina een template).
+		if ( ! empty( $p['id'] ) && ( $bestaand = get_post( (int) $p['id'] ) ) && in_array( $bestaand->post_type, [ 'page', 'post' ], true ) ) {
+			$type = $bestaand->post_type;
+		}
 		$data  = $p['data'] ?? [];
 		if ( ! is_array( $data ) ) {
 			return new WP_Error( 'ongeldig', 'data moet een array met Elementor-elementen zijn.', [ 'status' => 400 ] );
