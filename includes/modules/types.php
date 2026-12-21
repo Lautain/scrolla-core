@@ -29,7 +29,8 @@
  * Subvelden van een repeater springen dieper in dan de repeater zelf. Registreert JetEngine een type al,
  * dan doet deze module daar niets mee: beide kunnen tijdens een overgang naast elkaar staan.
  *
- * Opties: archief, categorieen, geen-editor, taxonomie=naam:Label (eigen taxonomie), intern (alleen beheer: geen eigen pagina's, niet in zoeken of sitemap).
+ * Opties: archief, categorieen, geen-editor, taxonomie=naam:Label (eigen taxonomie),
+ * titel=... (titel van het archief, als die afwijkt van de menunaam), intern (alleen beheer: geen eigen pagina's, niet in zoeken of sitemap).
  * Veldtypes: text, textarea, url, image, gallery (kommagescheiden bijlage-ID's), number, date, bool, html, keuzes, repeater.
  * Velden zijn in Elementor beschikbaar als dynamic tags (groep Scrolla) en als post meta.
  */
@@ -73,16 +74,21 @@ class Scrolla_Types {
 					continue;
 				}
 				$opts          = array_map( 'trim', explode( ',', strtolower( $p[5] ?? '' ) ) );
-				$tax = '';
+				$tax  = '';
+				$naam = '';
 				foreach ( explode( ',', $p[5] ?? '' ) as $o ) {
 					if ( preg_match( '/^\s*taxonomie\s*=\s*(.+)$/i', $o, $m ) ) {
 						$tax = trim( $m[1] );
+					}
+					if ( preg_match( '/^\s*titel\s*=\s*(.+)$/i', $o, $m ) ) {
+						$naam = trim( $m[1] );
 					}
 				}
 				$types[ $key ] = [
 					'soort'       => 'type',
 					'editor'      => ! in_array( 'geen-editor', $opts, true ),
 					'taxonomie'   => $tax,
+					'naam'        => $naam,
 					'enkelvoud'   => $p[1] ?? ucfirst( $key ),
 					'meervoud'    => $p[2] ?? ucfirst( $key ),
 					'slug'        => sanitize_title( $p[3] ?? $key ),
@@ -150,6 +156,10 @@ class Scrolla_Types {
 
 	public function __construct() {
 		add_action( 'init', [ $this, 'register' ], 11 ); // na JetEngine, zodat een bestaand type herkend wordt
+		// Elementor laat elke paginanummering toe; een niet-bestaande archiefpagina hoort 404 te geven.
+		add_filter( 'pre_handle_404', function ( $over, $q ) {
+			return $q->is_main_query() && $q->is_paged() && ! $q->posts && $q->is_post_type_archive( array_keys( self::posttypes() ) ?: [ '-' ] ) ? false : $over;
+		}, 99, 2 );
 		add_action( 'add_meta_boxes', [ $this, 'metaboxes' ] );
 		add_action( 'save_post', [ $this, 'save_meta' ], 10, 2 );
 		add_action( 'admin_enqueue_scripts', function () {
@@ -169,7 +179,7 @@ class Scrolla_Types {
 			}
 			register_post_type( $key, [
 				'labels'        => [
-					'name' => $t['meervoud'], 'singular_name' => $t['enkelvoud'], 'add_new' => 'Nieuwe ' . strtolower( $t['enkelvoud'] ),
+					'name' => $t['naam'] ?: $t['meervoud'], 'menu_name' => $t['meervoud'], 'archives' => $t['meervoud'], 'singular_name' => $t['enkelvoud'], 'add_new' => 'Nieuwe ' . strtolower( $t['enkelvoud'] ),
 					'add_new_item' => 'Nieuwe ' . strtolower( $t['enkelvoud'] ), 'edit_item' => $t['enkelvoud'] . ' bewerken',
 					'all_items' => 'Alle ' . strtolower( $t['meervoud'] ), 'search_items' => 'Zoeken', 'not_found' => 'Niets gevonden',
 				],
@@ -261,6 +271,7 @@ class Scrolla_Types {
 	public function metabox( $post, $box ): void {
 		wp_nonce_field( 'scrolla_velden', 'scrolla_velden_nonce' );
 		wp_enqueue_media();
+		wp_enqueue_editor(); // ook nodig als het type zelf geen editor heeft
 		echo '<table class="form-table">';
 		foreach ( $box['args'] as $k => $f ) {
 			$v    = get_post_meta( $post->ID, $k, true );
