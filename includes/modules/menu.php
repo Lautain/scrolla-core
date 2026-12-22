@@ -93,7 +93,7 @@ class Scrolla_Menu {
 			}
 			$subs_allowed = array_filter( (array) ( $submenu[ $m[2] ] ?? [] ), fn( $s ) => in_array( $slug . '>' . self::n( $s[2] ), $allowed, true ) );
 			if ( ! in_array( $slug, $allowed, true ) && ! in_array( $slug, self::ALWAYS, true ) ) {
-				unset( $menu[ $i ] );
+				unset( $menu[ $i ], $submenu[ $m[2] ] );
 				continue;
 			}
 			// Hoofditem toegestaan maar geen subitems: alleen het hoofditem tonen (subitems weg).
@@ -180,7 +180,7 @@ class Scrolla_Menu {
 			'edit.php', 'edit.php>edit.php', 'edit.php>post-new.php', 'edit.php>edit-tags.php?taxonomy=category', 'edit.php>edit-tags.php?taxonomy=post_tag',
 			'upload.php', 'upload.php>upload.php', 'upload.php>media-new.php',
 			'nav-menus.php',
-			'edit.php?post_type=elementor_library', 'elementor', 'elementor>e-form-submissions', 'profile.php' ];
+			'edit.php?post_type=elementor_library', 'elementor', 'elementor>e-form-submissions', 'scrolla-inzendingen', 'profile.php' ];
 		if ( class_exists( 'Scrolla_Types' ) ) {
 			foreach ( array_keys( Scrolla_Types::config() ) as $pt ) {
 				$p   = 'edit.php?post_type=' . $pt;
