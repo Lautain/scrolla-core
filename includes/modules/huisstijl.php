@@ -240,7 +240,7 @@ class Scrolla_Huisstijl {
 
 	/** Mag de beheeromgeving in de huisstijl? Uitzetten per site: add_filter( 'scrolla_beheer_huisstijl', '__return_false' ); */
 	private static function aan(): bool {
-		return (bool) apply_filters( 'scrolla_beheer_huisstijl', true );
+		return (bool) apply_filters( 'scrolla_beheer_huisstijl', ! scrolla_eigen_beheer() );
 	}
 
 	/** Kleuren voor beheer, afgeleid van de kit. */

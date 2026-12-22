@@ -219,7 +219,7 @@ class Scrolla_Dashboard {
 
 	public function toon(): void {
 		$s = get_current_screen();
-		if ( ! $s || 'dashboard' !== $s->id || ! apply_filters( 'scrolla_dashboard_aan', true ) ) {
+		if ( ! $s || 'dashboard' !== $s->id || ! apply_filters( 'scrolla_dashboard_aan', ! scrolla_eigen_beheer() ) ) {
 			return;
 		}
 		$d = (array) apply_filters( 'scrolla_dashboard', self::standaard() );
@@ -313,7 +313,7 @@ class Scrolla_Dashboard {
 	}
 
 	public function css(): void {
-		if ( ! apply_filters( 'scrolla_dashboard_aan', true ) ) {
+		if ( ! apply_filters( 'scrolla_dashboard_aan', ! scrolla_eigen_beheer() ) ) {
 			return;
 		}
 		$c = class_exists( 'Scrolla_Huisstijl' ) && method_exists( 'Scrolla_Huisstijl', 'beheer_kleuren' ) ? Scrolla_Huisstijl::beheer_kleuren() : [

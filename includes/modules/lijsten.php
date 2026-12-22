@@ -9,7 +9,7 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_init', function () {
-	if ( ! apply_filters( 'scrolla_lijsten_aan', true ) ) {
+	if ( ! apply_filters( 'scrolla_lijsten_aan', ! scrolla_eigen_beheer() ) ) {
 		return;
 	}
 
@@ -47,7 +47,7 @@ add_action( 'admin_init', function () {
 
 // Bewerkscherm voor de klant: technische vakken (cache, SEO-instellingen) weg. Scrolla-beheerders houden ze.
 add_action( 'add_meta_boxes', function ( $pt ) {
-	if ( scrolla_is_scrolla_user() || ! apply_filters( 'scrolla_lijsten_aan', true ) ) {
+	if ( scrolla_is_scrolla_user() || ! apply_filters( 'scrolla_lijsten_aan', ! scrolla_eigen_beheer() ) ) {
 		return;
 	}
 	foreach ( (array) apply_filters( 'scrolla_verberg_vakken', [ 'litespeed_meta_boxes', 'rank_math_metabox', 'rank_math_metabox_link_suggestions', 'rank_math_metabox_content_ai', 'postcustom', 'slugdiv', 'authordiv', 'commentstatusdiv', 'commentsdiv', 'trackbacksdiv' ] ) as $id ) {
@@ -58,7 +58,7 @@ add_action( 'add_meta_boxes', function ( $pt ) {
 }, 9999 );
 
 add_action( 'admin_head', function () {
-	if ( ! apply_filters( 'scrolla_lijsten_aan', true ) ) {
+	if ( ! apply_filters( 'scrolla_lijsten_aan', ! scrolla_eigen_beheer() ) ) {
 		return;
 	}
 	$scherm = get_current_screen();

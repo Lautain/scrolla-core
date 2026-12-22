@@ -31,7 +31,7 @@ class Scrolla_Inzendingen {
 		static $kan = null;
 		if ( null === $kan ) {
 			$t   = $wpdb->prefix . 'e_submissions';
-			$kan = apply_filters( 'scrolla_inzendingen_aan', true ) && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $t ) ) ) === $t;
+			$kan = apply_filters( 'scrolla_inzendingen_aan', ! scrolla_eigen_beheer() ) && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $t ) ) ) === $t;
 		}
 		return $kan;
 	}
