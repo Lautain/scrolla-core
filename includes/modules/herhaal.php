@@ -84,14 +84,15 @@ class Scrolla_Herhaal {
 	public static function veld( array $f, string $name, $v ): void {
 		switch ( $f['type'] ) {
 			case 'repeater':
-				echo '<div class="sc-rep" data-naam="' . esc_attr( $name ) . '"><div class="sc-rep-rijen">';
+				$gal = self::is_galerij( $f );
+				echo ( $gal ? '<p class="sc-foto-uitleg">Sleep foto\'s in de juiste volgorde. Klik op een foto om hem te vervangen. Vergeet niet op te slaan.</p>' : '' ) . '<div class="sc-rep' . ( $gal ? ' sc-galerij' : '' ) . '" data-naam="' . esc_attr( $name ) . '"><div class="sc-rep-rijen">';
 				foreach ( array_values( array_filter( (array) $v, 'is_array' ) ) as $i => $rij ) {
 					self::rij( $f, $name, (string) $i, $rij );
 				}
 				echo '</div><template>';
 				self::rij( $f, $name, '__i__', [] );
 				// Lege markering: zo is "alle rijen verwijderd" te onderscheiden van "veld niet meegestuurd".
-				echo '</template><input type="hidden" name="' . esc_attr( $name ) . '[_]" value="1"><button type="button" class="button sc-rep-nieuw">Toevoegen</button></div>';
+				echo '</template><input type="hidden" name="' . esc_attr( $name ) . '[_]" value="1"><button type="button" class="button ' . ( $gal ? 'sc-foto-nieuw">Foto\'s toevoegen' : 'sc-rep-nieuw">Toevoegen' ) . '</button></div>';
 				break;
 			case 'keuzes':
 				$aan = self::keuzes( $v );
@@ -118,7 +119,22 @@ class Scrolla_Herhaal {
 		}
 	}
 
+	/** Een herhaalveld met alleen één afbeelding is een fotogalerij: tegels met grote foto's in plaats van uitklapregels. */
+	private static function is_galerij( array $f ): bool {
+		return 1 === count( $f['velden'] ?? [] ) && 'image' === ( current( $f['velden'] )['type'] ?? '' );
+	}
+
 	private static function rij( array $f, string $name, string $i, array $rij ): void {
+		if ( self::is_galerij( $f ) ) {
+			$k   = array_key_first( $f['velden'] );
+			$id  = self::beeld_id( $rij[ $k ] ?? '' );
+			$src = $id ? (string) wp_get_attachment_image_url( $id, 'medium_large' ) : '';
+			printf(
+				'<div class="sc-rij sc-foto sc-img"><button type="button" class="sc-foto-b sc-img-kies" aria-label="Foto vervangen"><img src="%s" alt="%s" loading="lazy"></button><input type="hidden" name="%s" value="%s"><button type="button" class="sc-rep-weg" aria-label="Foto verwijderen">&times;</button></div>',
+				esc_url( $src ), esc_attr( $id ? (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) : '' ), esc_attr( $name . '[' . $i . '][' . $k . ']' ), $id ?: ''
+			);
+			return;
+		}
 		$eerste = array_filter( $f['velden'], fn( $s ) => 'text' === $s['type'] );
 		$titel  = $eerste ? (string) ( $rij[ array_key_first( $eerste ) ] ?? '' ) : '';
 		printf( '<details class="sc-rij"%s><summary><span class="sc-rij-t">%s</span><button type="button" class="button-link sc-rep-weg">Verwijderen</button></summary>', '__i__' === $i ? ' open' : '', esc_html( $titel ?: 'Nieuw' ) );
@@ -218,7 +234,15 @@ class Scrolla_Herhaal {
 			return;
 		}
 		?>
-		<style>.sc-rij{background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:10px 14px;margin:0 0 8px;max-width:1000px}.sc-rij summary{cursor:pointer;font-weight:600}.sc-rij .sc-rep-weg{float:right;color:#b32d2e}</style>
+		<style>.sc-rij{background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:10px 14px;margin:0 0 8px;max-width:1000px}.sc-rij summary{cursor:pointer;font-weight:600}.sc-rij .sc-rep-weg{float:right;color:#b32d2e}
+		.sc-galerij .sc-rep-rijen{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;max-width:1200px;margin-bottom:16px}
+		.sc-foto-uitleg{font-size:14px}
+		.sc-foto.sc-foto{position:relative;padding:0;margin:0;border-radius:12px;overflow:hidden;aspect-ratio:4/3;cursor:grab}
+		.sc-foto-b{display:block;width:100%;height:100%;padding:0;border:0;background:#eee;cursor:inherit}
+		.sc-foto-b img{display:block!important;width:100%;height:100%;object-fit:cover}
+		.sc-foto .sc-rep-weg{position:absolute;top:8px;right:8px;float:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+		.sc-foto .sc-rep-weg:hover{background:#b32d2e}
+		.sc-foto-plek{border-radius:12px;border:2px dashed #a7aaad;aspect-ratio:4/3}</style>
 		<script>
 		jQuery(function($){
 			var nr=0;
@@ -229,7 +253,11 @@ class Scrolla_Herhaal {
 			$(document).on('click','.sc-rep-nieuw',function(){var w=$(this).closest('.sc-rep'),r=w.children('.sc-rep-rijen'),i='n'+Date.now();r.append(w.children('template').html().split('__i__').join(i));editors(r.children().last());});
 			$(document).on('click','.sc-rep-weg',function(e){e.preventDefault();$(this).closest('.sc-rij').remove();});
 			$(document).on('submit','form',function(){if(window.tinymce)tinymce.triggerSave();});
-			if($('.sc-rep-rijen').sortable)$('.sc-rep-rijen').sortable({handle:'summary',start:function(e,u){u.item.removeAttr('open');}});
+			// Fotogalerij: meerdere foto's in één keer toevoegen en slepen.
+			$(document).on('click','.sc-foto-nieuw',function(){var w=$(this).closest('.sc-rep'),r=w.children('.sc-rep-rijen'),f=wp.media({title:'Kies foto\'s',button:{text:'Toevoegen'},multiple:'add',library:{type:'image'}});
+				f.on('select',function(){f.state().get('selection').each(function(m,i){var a=m.toJSON(),z=a.sizes||{},e=$(w.children('template').html().split('__i__').join('n'+Date.now()+i));e.find('input').val(a.id);e.find('img').attr({src:(z.medium_large||z.large||z.medium||a).url,alt:a.alt||''});r.append(e);});});f.open();});
+			if($.fn.sortable)$('.sc-galerij .sc-rep-rijen').sortable({items:'.sc-foto',cancel:'.sc-rep-weg',placeholder:'sc-foto-plek',tolerance:'pointer'});
+			if($('.sc-rep-rijen').sortable)$('.sc-rep:not(.sc-galerij) > .sc-rep-rijen').sortable({handle:'summary',start:function(e,u){u.item.removeAttr('open');}});
 			if(!$('#scrolla-velden').length){
 				$(document).on('click','.sc-img-kies',function(e){e.preventDefault();var w=$(this).closest('.sc-img'),f=wp.media({title:'Kies afbeelding',multiple:false,library:{type:'image'}});
 					f.on('select',function(){var a=f.state().get('selection').first().toJSON();w.find('input').val(a.id);w.find('img').attr('src',(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail.url:a.url)).show();});f.open();});

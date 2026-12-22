@@ -31,12 +31,9 @@ class Scrolla_Login {
 		}
 		$h    = Scrolla_Huisstijl::get();
 		$k    = $h['kleur'];
-		$font = Scrolla_Huisstijl::font_css_url( $h['font_body'] );
-		if ( $font ) {
-			wp_enqueue_style( 'scrolla-login-font', $font, [], null );
-		}
-		if ( $h['font_kop'] && $h['font_kop'] !== $h['font_body'] && ( $f2 = Scrolla_Huisstijl::font_css_url( $h['font_kop'] ) ) ) {
-			wp_enqueue_style( 'scrolla-login-font-kop', $f2, [], null );
+		Scrolla_Huisstijl::laad_font( $h['font_body'], 'scrolla-login-font' );
+		if ( $h['font_kop'] && $h['font_kop'] !== $h['font_body'] ) {
+			Scrolla_Huisstijl::laad_font( $h['font_kop'], 'scrolla-login-font-kop' );
 		}
 		$link = Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['secundair'], $k['tekst'] ] );
 		$hover = Scrolla_Huisstijl::tekst_op( $k['achtergrond'], [ $k['primair'], $k['tekst'] ] );
@@ -56,10 +53,11 @@ class Scrolla_Login {
 		.login .button.wp-hide-pw .dashicons{color:' . Scrolla_Huisstijl::tekst_op( '#ffffff', [ $k['secundair'], $k['tekst'] ] ) . '}
 		.wp-core-ui .button-primary{background:' . $k['primair'] . ';border-color:' . $k['primair'] . ';color:' . $h['op_primair'] . ';border-radius:' . $h['radius'] . ';padding:4px 20px;font-weight:600;text-shadow:none;box-shadow:none;transition:background .3s ease,border-color .3s ease}
 		.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . Scrolla_Huisstijl::mix( $k['primair'], '#000000', 0.15 ) . ';border-color:' . Scrolla_Huisstijl::mix( $k['primair'], '#000000', 0.15 ) . ';color:' . $h['op_primair'] . ';box-shadow:none}
-		.login input[type=checkbox]:checked::before{filter:none}.login input[type=checkbox]:focus{border-color:' . $k['primair'] . ';box-shadow:0 0 0 1px ' . $k['primair'] . '}
+		.login input[type=checkbox]:checked::before{filter:none}
 		.login #nav,.login #backtoblog{text-align:center;padding:0;margin:16px 0 0}
 		.login #nav a,.login #backtoblog a,.login .privacy-policy-link{color:' . $link . ';transition:color .3s ease}
 		.login #nav a:hover,.login #backtoblog a:hover,.login .privacy-policy-link:hover{color:' . $hover . '}
+		.login .message,.login .notice,.login .success,.login #login_error{background:#fff;color:' . $label . '}
 		.login .message,.login .notice,.login .success{border-radius:' . $h['radius_veld'] . ';border-left-color:' . $k['primair'] . ';box-shadow:none}
 		.login #login_error{border-left-color:#d63638}
 		.sc-door{text-align:center;font-size:12px;color:' . $link . ';margin:32px 0 0}.sc-door a{color:inherit}
@@ -100,7 +98,7 @@ class Scrolla_Login {
 			return $out;
 		}
 		$t = (int) get_user_meta( $user_id, 'scrolla_last_login', true );
-		return $t ? esc_html( sprintf( '%s geleden', human_time_diff( $t ) ) ) . '<br><span style="color:#787c82">' . esc_html( wp_date( 'j M Y H:i', $t ) ) . '</span>' : '<span style="color:#787c82">Nog niet</span>';
+		return $t ? esc_html( sprintf( '%s geleden', human_time_diff( $t ) ) ) . '<br><span style="color:#646970">' . esc_html( wp_date( 'j M Y H:i', $t ) ) . '</span>' : '<span style="color:#646970">Nog niet</span>';
 	}
 
 	public function sort( $q ): void {
